@@ -3,16 +3,15 @@
 // les données utilisateur ni les informations d'authentification
 // (l'application ne fonctionne pas hors ligne).
 
-const CACHE_NAME = 'trackme-static-v1';
+const CACHE_NAME = 'trackme-static-v3';
 const STATIC_ASSETS = [
-  '/',
-  '/index.html',
   '/favicon.svg',
   '/icons.svg',
 ];
 
 // Installation : mise en cache des ressources statiques uniquement
 self.addEventListener('install', (event) => {
+  self.skipWaiting()
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(STATIC_ASSETS);
@@ -22,6 +21,9 @@ self.addEventListener('install', (event) => {
 
 // Activation : nettoyage des anciens caches
 self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    await self.clients.claim()
+  })())
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
@@ -43,15 +45,31 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Pour les ressources statiques : cache-first
-  if (STATIC_ASSETS.includes(url.pathname) || url.pathname.startsWith('/_vite')) {
+  // Pour les ressources statiques connues : cache-first
+  if (STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) {
           return cached;
         }
-        return fetch(event.request);
+        return fetch(event.request).then((resp) => {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return resp;
+        });
       })
+    );
+    return;
+  }
+
+  // Pour les documents HTML (navigation) : network-first
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).then((resp) => {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return resp;
+      }).catch(() => caches.match(event.request))
     );
     return;
   }

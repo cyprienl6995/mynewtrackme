@@ -9,7 +9,17 @@ initTheme()
 // Enregistrement du service worker PWA
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('/sw.js').then((reg) => {
+      // Forcer la vérification de mise à jour
+      reg.update();
+      // Recharger la page quand un nouveau SW prend le contrôle
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    }).catch(() => {});
   });
 }
 
