@@ -75,7 +75,6 @@ export default function Program() {
 
   // Index du programme actuellement affiché
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [touchStartX, setTouchStartX] = useState(null)
 
   // Programme sélectionné et ses entrées
   const [selectedProgram, setSelectedProgram] = useState(null)
@@ -226,20 +225,6 @@ export default function Program() {
       setSelectedProgram(programs[newIndex])
       loadEntries(programs[newIndex].id)
     }
-  }
-
-  const handleTouchStart = (e) => {
-    setTouchStartX(e.touches[0].clientX)
-  }
-
-  const handleTouchEnd = (e) => {
-    if (touchStartX === null) return
-    const delta = e.changedTouches[0].clientX - touchStartX
-    if (Math.abs(delta) > 50) {
-      if (delta < 0) goToNext()
-      else goToPrevious()
-    }
-    setTouchStartX(null)
   }
 
   // ---- Création de programme ----
@@ -456,7 +441,7 @@ export default function Program() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="container mx-auto px-4 py-8">
       {/* Hero header */}
       <div className="bg-primary text-primary-content rounded-2xl p-8 mb-8 shadow-lg">
         <div className="max-w-2xl mx-auto text-center">

@@ -19,6 +19,7 @@ export default function Layout() {
   }, [])
 
   const handleLogout = async () => {
+    if (!window.confirm('Voulez-vous vraiment vous déconnecter ?')) return
     setLoggingOut(true)
     await logout()
     setLoggingOut(false)
@@ -72,28 +73,28 @@ export default function Layout() {
       </main>
 
       {/* Dock mobile */}
-      <div className="dock dock-sm sm:dock-md lg:dock-lg lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[95vw] rounded-2xl shadow-lg bg-base-200/90 backdrop-blur gap-1">
+      <div className="dock dock-lg sm:dock-xl lg:dock-xl lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[95vw] rounded-2xl shadow-lg bg-base-200/90 backdrop-blur gap-2 p-2">
         <button type="button" className={isActive('/') ? 'dock-active' : ''} onClick={() => navigate('/')}>
-          <HomeIcon className="w-5 h-5" />
+          <HomeIcon className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Accueil</span>
         </button>
         <button type="button" className={isActive('/exercises') ? 'dock-active' : ''} onClick={() => navigate('/exercises')}>
-          <Dumbbell className="w-5 h-5" />
+          <Dumbbell className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Exercices</span>
         </button>
         <button type="button" className={isActive('/programs') ? 'dock-active' : ''} onClick={() => navigate('/programs')}>
-          <BookOpen className="w-5 h-5" />
+          <BookOpen className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Programmes</span>
         </button>
         <button type="button" className={isActive('/sessions') ? 'dock-active' : ''} onClick={() => navigate('/sessions')}>
-          <ClipboardList className="w-5 h-5" />
+          <ClipboardList className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Séances</span>
         </button>
         <button type="button" className="" onClick={() => { const next = currentTheme === THEMES.LIGHT ? THEMES.DARK : THEMES.LIGHT; setTheme(next); setCurrentTheme(next) }} aria-label="Thème">
-          {currentTheme === THEMES.DARK ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          {currentTheme === THEMES.DARK ? <Sun className="w-7 h-7" /> : <Moon className="w-7 h-7" />}
         </button>
         <button type="button" className="" onClick={handleLogout} disabled={loggingOut} aria-label="Déconnexion">
-          <LogOut className="w-5 h-5" />
+          <LogOut className="w-7 h-7" />
         </button>
       </div>
     </div>
