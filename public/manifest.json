@@ -1,0 +1,18 @@
+{
+  "name": "TrackMe - Suivi de Musculation",
+  "short_name": "TrackMe",
+  "description": "Application de suivi d'entraînement de musculation",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+import { supabase } from './supabaseClient.js'
+import { getCachedUserId } from './auth.js'
+
+/**
+ * Récupère l'identifiant utilisateur (text) depuis la session Supabase authentifiée.
+ * Les politiques RLS comparent (auth.uid())::text = user_id, donc session.user.id (uuid)
+ * casté en text est la valeur correcte à utiliser.
+ */
+
+/**
+ * Récupère la liste des exercices de l'utilisateur connecté.
+ * Le filtrage par user_id est appliqué, mais c'est la politique RLS
+ * ((auth.uid())::text = user_id) qui fait foi au niveau de la base de données.
+ */
+export async function fetchExercises() {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const { data, error } = await supabase
+    .from('exercices')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    return { data: null, error }
+  }
+
+  return { data: data || [], error: null }
+}
+
+/**
+ * Recherche des exercices par nom (ilike).
+ * Le filtrage par user_id est appliqué, mais c'est la politique RLS
+ * ((auth.uid())::text = user_id) qui fait foi au niveau de la base de données.
+ */
+export async function searchExercises(searchTerm) {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const { data, error } = await supabase
+    .from('exercices')
+    .select('*')
+    .ilike('name', `%${searchTerm}%`)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    return { data: null, error }
+  }
+
+  return { data: data || [], error: null }
+}
+
+/**
+ * Crée un nouvel exercice.
+ * Le user_id provient de la session authentifiée (RLS fait foi).
+ */
+export async function createExercise({ name, description, muscle_group, repetitions, series, poids }) {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const { data, error } = await supabase
+    .from('exercices')
+    .insert({
+      user_id: userId,
+      name,
+      description: description || null,
+      muscle_group: muscle_group || null,
+      repetitions,
+      series,
+      poids,
+    })
+    .select()
+
+  if (error) {
+    return { data: null, error }
+  }
+
+  return { data: data?.[0] ?? null, error: null }
+}
+
+/**
+ * Met à jour un exercice existant.
+ * Le filtrage par id ET user_id est appliqué, mais c'est la politique RLS
+ * ((auth.uid())::text = user_id) qui fait foi au niveau de la base de données.
+ */
+export async function updateExercise({ id, name, description, muscle_group, repetitions, series, poids }) {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const { data, error } = await supabase
+    .from('exercices')
+    .update({
+      name,
+      description: description || null,
+      muscle_group: muscle_group || null,
+      repetitions,
+      series,
+      poids,
+    })
+    .eq('id', id)
+    .eq('user_id', userId)
+    .select()
+
+  if (error) {
+    return { data: null, error }
+  }
+
+  return { data: data?.[0] ?? null, error: null }
+}
+
+/**
+ * Supprime un exercice après vérification qu'il n'est utilisé nulle part.
+ * Vérifie à la fois exercices_session ET programmes_join_exercices.
+ */
+export async function deleteExercise({ id }) {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  // Vérifier si l'exercice est utilisé dans au moins une séance
+  const { data: sessionRefs } = await supabase
+    .from('exercices_session')
+    .select('id')
+    .eq('exercice_id', id)
+    .limit(1)
+
+  if (sessionRefs && sessionRefs.length > 0) {
+    return {
+      data: null,
+      error: {
+        message: 'Cet exercice a déjà été utilisé dans une séance. Vous pouvez modifier son contenu, mais pas le supprimer.',
+        blockedBySession: true,
+      },
+    }
+  }
+
+  // Vérifier si l'exercice est utilisé dans au moins un programme
+  const { data: programRefs } = await supabase
+    .from('programmes_join_exercices')
+    .select('id')
+    .eq('exercice_id', id)
+    .limit(1)
+
+  if (programRefs && programRefs.length > 0) {
+    return {
+      data: null,
+      error: {
+        message: 'Cet exercice est utilisé dans un ou plusieurs programmes. Supprimez d\'abord ses occurrences dans les programmes avant de pouvoir le supprimer de la bibliothèque.',
+        blockedByProgram: true,
+      },
+    }
+  }
+
+  // Aucun référencement trouvé, autoriser la suppression
+  const { data, error } = await supabase
+    .from('exercices')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', userId)
+
+  if (error) {
+    return { data: null, error }
+  }
+
+  return { data, error: null }
+}

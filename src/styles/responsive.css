@@ -1,0 +1,24 @@
+/* Mobile-first responsive tweaks */
+@media (max-width: 640px) {
+  .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  table {
+    font-size: 0.85rem;
+  }
+
+  .btn {
+    min-height: 2.5rem;
+  }
+}
+
+/* Prevent horizontal scroll on small screens */
+html, body {
+  overflow-x: hidden;
+}
+
+img, table, .card {
+  max-width: 100%;
+}
