@@ -11,17 +11,26 @@ import {
   Loader2,
   Calendar,
   StickyNote,
+  Layers,
+  Repeat,
+  Weight,
+  BarChart3,
+  Activity,
+  BookOpen,
 } from 'lucide-react'
 import {
   fetchSession,
   updateSession,
-  fetchSessionEntries,
+  fetchAllSessionEntries,
   updateSessionEntry,
   removeSessionEntry,
   addSessionEntry,
   deleteSession,
 } from '../services/sessionService.js'
+import { createProgramFromSession } from '../services/programService.js'
+import { computeSessionIndicators } from '../services/programService.js'
 import { CATEGORIES, getCategoryBadgeClass } from '../lib/categories.js'
+import { fetchExercises } from '../services/exerciseService.js'
 import SessionEntryRow from '../components/SessionEntryRow.jsx'
 import SessionExerciseAdder from '../components/SessionExerciseAdder.jsx'
 
@@ -40,18 +49,25 @@ export default function Session() {
   const [showAdder, setShowAdder] = useState(false)
   const [editingSession, setEditingSession] = useState(false)
   const [sessionForm, setSessionForm] = useState({ name: '', notes: '' })
+  const [showTransformModal, setShowTransformModal] = useState(false)
+  const [transformName, setTransformName] = useState('')
+  const [transforming, setTransforming] = useState(false)
 
   const loadExercises = useCallback(async () => {
-    const { fetchExercises } = await import('../services/exerciseService.js')
     const result = await fetchExercises()
     if (!result.error) setExercises(result.data || [])
   }, [])
 
   const loadEntries = useCallback(async (sid) => {
     setEntriesLoading(true)
-    const result = await fetchSessionEntries(sid)
+    const result = await fetchAllSessionEntries()
     if (result.error) setSaveError('Erreur lors du chargement des entrées.')
-    else setEntries(result.data || [])
+    else {
+      const entries = (result.data || [])
+        .filter((e) => e.session_id === Number(sid))
+        .sort((a, b) => (a.position || 0) - (b.position || 0))
+      setEntries(entries)
+    }
     setEntriesLoading(false)
   }, [])
 
@@ -144,6 +160,25 @@ export default function Session() {
     else if (onBack) onBack()
   }
 
+  const openTransformModal = () => {
+    setTransformName(session?.name || '')
+    setShowTransformModal(true)
+  }
+
+  const handleTransformToProgram = async () => {
+    if (!session) return
+    setTransforming(true)
+    setSaveError(null)
+    const result = await createProgramFromSession({ session, entries, name: transformName })
+    setTransforming(false)
+    if (result.error) {
+      setSaveError(result.error.message || 'Erreur lors de la transformation en programme.')
+    } else if (result.data) {
+      setShowTransformModal(false)
+      navigate(`/programs?program=${result.data.id}`)
+    }
+  }
+
   const handleUpdateSession = async () => {
     setSaveError(null)
     const result = await updateSession({ id: sessionId, name: sessionForm.name, notes: sessionForm.notes })
@@ -189,9 +224,14 @@ export default function Session() {
           )}
           <h1 className="text-2xl font-bold">{session.name || `Session du ${dateStr}`}</h1>
         </div>
-        <button type="button" className="btn btn-error btn-sm gap-1" onClick={handleDeleteSession}>
-          <Trash2 className="w-4 h-4" /> Supprimer la séance
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn btn-secondary btn-sm gap-1" onClick={openTransformModal}>
+            <BookOpen className="w-4 h-4" /> Transformer en programme
+          </button>
+          <button type="button" className="btn btn-error btn-sm gap-1" onClick={handleDeleteSession}>
+            <Trash2 className="w-4 h-4" /> Supprimer la séance
+          </button>
+        </div>
       </div>
 
       {saveError && (
@@ -241,6 +281,52 @@ export default function Session() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Indicateurs KPI */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        {(() => {
+          const ind = computeSessionIndicators(entries)
+          return (
+            <>
+              <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
+                  <Layers className="w-4 h-4 text-primary" />
+                  Entrées
+                </div>
+                <div className="text-2xl font-bold text-primary">{ind.entryCount}</div>
+              </div>
+              <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
+                  <Repeat className="w-4 h-4 text-primary" />
+                  Séries
+                </div>
+                <div className="text-2xl font-bold text-primary">{(ind.totalSeries || 0).toLocaleString('fr-FR')}</div>
+              </div>
+              <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
+                  <Weight className="w-4 h-4 text-primary" />
+                  Répétitions
+                </div>
+                <div className="text-2xl font-bold text-primary">{(ind.totalRepetitions || 0).toLocaleString('fr-FR')}</div>
+              </div>
+              <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
+                  <BarChart3 className="w-4 h-4 text-primary" />
+                  Charge (kg)
+                </div>
+                <div className="text-2xl font-bold text-primary">{(ind.totalWeight || 0).toLocaleString('fr-FR')}</div>
+              </div>
+              <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
+                  <Activity className="w-4 h-4 text-primary" />
+                  Intensité (kg/rep)
+                </div>
+                <div className="text-2xl font-bold text-primary">{(ind.intensity || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+            </>
+          )
+        })()}
       </div>
 
       {/* Entrées */}
@@ -306,6 +392,55 @@ export default function Session() {
               })}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Modal : Transformer en programme */}
+      <div
+        className="modal"
+        open={showTransformModal}
+        onClick={(e) => {
+          if (String(e.target.className).includes('modal')) setShowTransformModal(false)
+        }}
+      >
+        <div className="modal-box max-w-md">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-primary" />
+            Transformer en programme
+          </h3>
+          <p className="text-sm text-base-content/70 mb-4">
+            Un nouveau programme sera créé avec les exercices, valeurs et catégories de cette séance.
+          </p>
+          <div className="form-control">
+            <label className="label">
+              <span className="label-text">Nom du programme</span>
+            </label>
+            <input
+              type="text"
+              value={transformName}
+              onChange={(e) => setTransformName(e.target.value)}
+              className="input input-bordered w-full"
+              placeholder="Nom du programme"
+            />
+          </div>
+          <div className="modal-action flex justify-end gap-3 mt-4">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setShowTransformModal(false)}
+              disabled={transforming}
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleTransformToProgram}
+              disabled={transforming || !transformName.trim()}
+            >
+              {transforming ? 'Création…' : 'Créer le programme'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

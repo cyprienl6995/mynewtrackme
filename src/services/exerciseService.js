@@ -12,10 +12,25 @@ import { getCachedUserId } from './auth.js'
  * Le filtrage par user_id est appliqué, mais c'est la politique RLS
  * ((auth.uid())::text = user_id) qui fait foi au niveau de la base de données.
  */
+// Cache mémoire court terme pour limiter les appels Supabase
+let _exercisesCache = null
+let _exercisesCacheAt = 0
+const CACHE_TTL = 30000
+
+export function invalidateExercisesCache() {
+  _exercisesCache = null
+  _exercisesCacheAt = 0
+}
+
 export async function fetchExercises() {
   const userId = await getCachedUserId()
   if (!userId) {
     return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const now = Date.now()
+  if (_exercisesCache && now - _exercisesCacheAt < CACHE_TTL) {
+    return { data: _exercisesCache, error: null }
   }
 
   const { data, error } = await supabase
@@ -27,7 +42,9 @@ export async function fetchExercises() {
     return { data: null, error }
   }
 
-  return { data: data || [], error: null }
+  _exercisesCache = data || []
+  _exercisesCacheAt = now
+  return { data: _exercisesCache, error: null }
 }
 
 /**
@@ -81,6 +98,7 @@ export async function createExercise({ name, description, muscle_group, repetiti
     return { data: null, error }
   }
 
+  invalidateExercisesCache()
   return { data: data?.[0] ?? null, error: null }
 }
 
@@ -113,6 +131,7 @@ export async function updateExercise({ id, name, description, muscle_group, repe
     return { data: null, error }
   }
 
+  invalidateExercisesCache()
   return { data: data?.[0] ?? null, error: null }
 }
 
@@ -127,11 +146,21 @@ export async function deleteExercise({ id }) {
   }
 
   // Vérifier si l'exercice est utilisé dans au moins une séance
-  const { data: sessionRefs } = await supabase
+  const { data: sessionRefs, error: sessionCheckError } = await supabase
     .from('exercices_session')
     .select('id')
     .eq('exercice_id', id)
     .limit(1)
+
+  if (sessionCheckError) {
+    return {
+      data: null,
+      error: {
+        message: 'Vérification impossible (séances). Réessayez plus tard.',
+        checkError: true,
+      },
+    }
+  }
 
   if (sessionRefs && sessionRefs.length > 0) {
     return {
@@ -144,11 +173,21 @@ export async function deleteExercise({ id }) {
   }
 
   // Vérifier si l'exercice est utilisé dans au moins un programme
-  const { data: programRefs } = await supabase
+  const { data: programRefs, error: programCheckError } = await supabase
     .from('programmes_join_exercices')
     .select('id')
     .eq('exercice_id', id)
     .limit(1)
+
+  if (programCheckError) {
+    return {
+      data: null,
+      error: {
+        message: 'Vérification impossible (programmes). Réessayez plus tard.',
+        checkError: true,
+      },
+    }
+  }
 
   if (programRefs && programRefs.length > 0) {
     return {
@@ -171,5 +210,6 @@ export async function deleteExercise({ id }) {
     return { data: null, error }
   }
 
+  invalidateExercisesCache()
   return { data, error: null }
 }

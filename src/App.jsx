@@ -1,14 +1,16 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx'
-import Home from './pages/Home.jsx'
-import Exercises from './pages/Exercises.jsx'
-import Program from './pages/Program.jsx'
-import Sessions from './pages/Sessions.jsx'
-import Session from './pages/Session.jsx'
-import History from './pages/History.jsx'
-import FirebaseTest from './pages/FirebaseTest.jsx'
-import Login from './pages/Login.jsx'
 import Layout from './components/Layout.jsx'
+
+const Home = lazy(() => import('./pages/Home.jsx'))
+const Exercises = lazy(() => import('./pages/Exercises.jsx'))
+const Program = lazy(() => import('./pages/Program.jsx'))
+const Sessions = lazy(() => import('./pages/Sessions.jsx'))
+const Session = lazy(() => import('./pages/Session.jsx'))
+const History = lazy(() => import('./pages/History.jsx'))
+const FirebaseTest = lazy(() => import('./pages/FirebaseTest.jsx'))
+const Login = lazy(() => import('./pages/Login.jsx'))
 
 function ProtectedRoutes() {
   const { isAuthenticated, loading } = useAuth()
@@ -42,11 +44,21 @@ function AppRoutes() {
   )
 }
 
+function PageFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <span className="loading loading-spinner loading-lg" />
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <AppRoutes />
+        <Suspense fallback={<PageFallback />}>
+          <AppRoutes />
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   )

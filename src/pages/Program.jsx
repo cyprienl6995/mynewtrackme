@@ -20,6 +20,7 @@ import {
   Repeat,
   Weight,
   BarChart3,
+  Activity,
   BookOpen,
   Trash2,
 } from 'lucide-react'
@@ -28,7 +29,7 @@ import {
   createProgram,
   updateProgram,
   archiveProgram,
-  fetchProgramEntries,
+  fetchAllProgramEntries,
   addProgramEntry,
   updateProgramEntry,
   removeProgramEntry,
@@ -36,6 +37,7 @@ import {
 } from '../services/programService.js'
 import { launchSession, fetchSessions } from '../services/sessionService.js'
 import { validateProgram } from '../lib/validation.js'
+import { fetchExercises } from '../services/exerciseService.js'
 import { CATEGORIES, getCategoryDisplay, getCategoryBadgeClass } from '../lib/categories.js'
 import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
 
@@ -122,7 +124,6 @@ export default function Program() {
 
   // Charger les exercices de bibliothèque
   const loadExercises = useCallback(async () => {
-    const { fetchExercises } = await import('../services/exerciseService.js')
     const result = await fetchExercises()
     if (!result.error) {
       setExercises(result.data || [])
@@ -132,11 +133,12 @@ export default function Program() {
   // Charger les entrées d'un programme
   const loadEntries = useCallback(async (programmeId) => {
     setEntriesLoading(true)
-    const result = await fetchProgramEntries(programmeId)
+    const result = await fetchAllProgramEntries()
     if (result.error) {
       setSaveError(UI.messages.errorEntries)
     } else {
-      const entries = result.data || []
+      const entries = (result.data || []).filter((e) => e.programme_id === programmeId)
+        .sort((a, b) => (a.position || 0) - (b.position || 0))
       setProgramEntries(entries)
       setIndicators(computeProgramIndicators(entries))
     }
@@ -599,7 +601,7 @@ export default function Program() {
           </div>
 
           {/* Indicateurs KPI */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
               <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
                 <Layers className="w-4 h-4 text-primary" />
@@ -612,21 +614,28 @@ export default function Program() {
                 <Repeat className="w-4 h-4 text-primary" />
                 Séries
               </div>
-              <div className="text-2xl font-bold text-primary">{indicators.totalSeries}</div>
+              <div className="text-2xl font-bold text-primary">{(indicators.totalSeries || 0).toLocaleString('fr-FR')}</div>
             </div>
             <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
               <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
                 <Weight className="w-4 h-4 text-primary" />
                 Répétitions
               </div>
-              <div className="text-2xl font-bold text-primary">{indicators.totalRepetitions}</div>
+              <div className="text-2xl font-bold text-primary">{(indicators.totalRepetitions || 0).toLocaleString('fr-FR')}</div>
             </div>
             <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
               <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
                 <BarChart3 className="w-4 h-4 text-primary" />
                 Charge (kg)
               </div>
-              <div className="text-2xl font-bold text-primary">{indicators.totalWeight}</div>
+              <div className="text-2xl font-bold text-primary">{(indicators.totalWeight || 0).toLocaleString('fr-FR')}</div>
+            </div>
+            <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
+              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
+                <Activity className="w-4 h-4 text-primary" />
+                Intensité (kg/rep)
+              </div>
+              <div className="text-2xl font-bold text-primary">{(indicators.intensity || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
             </div>
           </div>
 

@@ -35,6 +35,8 @@ export async function launchSession({ programmeId }) {
     return { data: null, error }
   }
 
+  invalidateSessionsCache()
+  invalidateAllSessionEntriesCache()
   return { data: data?.[0] ?? null, error: null }
 }
 
@@ -71,6 +73,7 @@ export async function updateSession({ id, name, notes }) {
   if (error) {
     return { data: null, error }
   }
+  invalidateSessionsCache()
   return { data: data?.[0] ?? null, error: null }
 }
 
@@ -108,6 +111,7 @@ export async function updateSessionEntry({ id, series, poids, repetitions, posit
   if (error) {
     return { data: null, error }
   }
+  invalidateAllSessionEntriesCache()
   return { data: data?.[0] ?? null, error: null }
 }
 
@@ -120,6 +124,7 @@ export async function removeSessionEntry({ id }) {
   if (error) {
     return { data: null, error }
   }
+  invalidateAllSessionEntriesCache()
   return { data, error: null }
 }
 
@@ -154,6 +159,7 @@ export async function addSessionEntry({
   if (error) {
     return { data: null, error }
   }
+  invalidateAllSessionEntriesCache()
   return { data: data?.[0] ?? null, error: null }
 }
 
@@ -161,7 +167,22 @@ export async function addSessionEntry({
 // Liste des séances (historique)
 // ============================================================
 
+// Cache mémoire court terme
+let _sessionsCache = null
+let _sessionsCacheAt = 0
+const CACHE_TTL = 30000
+
+export function invalidateSessionsCache() {
+  _sessionsCache = null
+  _sessionsCacheAt = 0
+}
+
 export async function fetchSessions() {
+  const now = Date.now()
+  if (_sessionsCache && now - _sessionsCacheAt < CACHE_TTL) {
+    return { data: _sessionsCache, error: null }
+  }
+
   const { data, error } = await supabase
     .from('sessions')
     .select('*')
@@ -170,7 +191,9 @@ export async function fetchSessions() {
   if (error) {
     return { data: null, error }
   }
-  return { data: data || [], error: null }
+  _sessionsCache = data || []
+  _sessionsCacheAt = now
+  return { data: _sessionsCache, error: null }
 }
 
 // ============================================================
@@ -192,13 +215,29 @@ export async function deleteSession({ id }) {
   if (error) {
     return { data: null, error }
   }
+  invalidateSessionsCache()
+  invalidateAllSessionEntriesCache()
   return { data, error: null }
 }
 
 // ============================================================
 // Toutes les entrées de séance (pour KPI par programme)
 // ============================================================
+// Cache mémoire court terme pour toutes les entrées de séance
+let _allSessionEntriesCache = null
+let _allSessionEntriesCacheAt = 0
+
+export function invalidateAllSessionEntriesCache() {
+  _allSessionEntriesCache = null
+  _allSessionEntriesCacheAt = 0
+}
+
 export async function fetchAllSessionEntries() {
+  const now = Date.now()
+  if (_allSessionEntriesCache && now - _allSessionEntriesCacheAt < CACHE_TTL) {
+    return { data: _allSessionEntriesCache, error: null }
+  }
+
   const { data, error } = await supabase
     .from('exercices_session')
     .select('*')
@@ -206,5 +245,7 @@ export async function fetchAllSessionEntries() {
   if (error) {
     return { data: null, error }
   }
-  return { data: data || [], error: null }
+  _allSessionEntriesCache = data || []
+  _allSessionEntriesCacheAt = now
+  return { data: _allSessionEntriesCache, error: null }
 }
