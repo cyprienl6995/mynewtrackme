@@ -87,6 +87,22 @@ Cette constitution définit les règles non négociables de conception, d’impl
 ## Gouvernance et amendements
 
 - La constitution fait autorité sur les spécifications et implémentations du projet.
-- Le propriétaire unique est l’autorité d’approbation. Un amendement doit décrire la motivation, l’impact sur les données existantes, les migrations, les tests et la compatibilité ; il est ratifié avant son application.
+- Le propriétaire unique est l'autorité d'approbation. Un amendement doit décrire la motivation, l'impact sur les données existantes, les migrations, les tests et la compatibilité ; il est ratifié avant son application.
 - Les changements de principes majeurs incrémentent la version majeure ; les ajouts ou modifications compatibles incrémentent la version mineure ; les corrections rédactionnelles incrémentent la version corrective.
-- Toute modification doit conserver une trace de la date, de la nouvelle version et des artefacts à mettre à jour. Les clauses de sécurité, d’intégrité et de migration ne peuvent être supprimées sans une analyse de risque explicite et un mécanisme de remplacement équivalent.
+- Toute modification doit conserver une trace de la date, de la nouvelle version et des artefacts à mettre à jour. Les clauses de sécurité, d'intégrité et de migration ne peuvent être supprimées sans une analyse de risque explicite et un mécanisme de remplacement équivalent.
+
+## Exceptions acceptées (décisions produit post-ratification)
+
+Les décisions suivantes ont été validées par le propriétaire unique après ratification de la constitution v1.0.0. Elles constituent des exceptions documentées aux exigences initiales :
+
+1. **Historique désactivé (US4, FR-027)** : La route `/history` et le lien navbar sont volontairement commentés dans `App.jsx` et `Layout.jsx`. La page `History.jsx` existe mais n'est pas accessible via l'UI. Décision : l'historique n'est pas exposé dans la navigation principale.
+
+2. **Swipe mobile retiré (FR-038, T076)** : La navigation par glissement (swipe) entre programmes sur mobile a été retirée volontairement. L'exigence FR-038 est marquée comme non applicable. La tâche T076 est requalifiée en `[ ]` (non applicable pour la partie swipe ; l'onglet archivé `viewMode` reste implémenté).
+
+3. **KPI programmes incluant les archivés (FR-036)** : L'indicateur "programmes" sur l'accueil compte désormais tous les programmes (y compris archivés) au lieu des seuls programmes actifs. Décision produit volontaire.
+
+4. **Page FirebaseTest désactivée (FR-040)** : La route `/firebase-test` et le lien navbar sont volontairement commentés. La page existe mais n'est pas accessible via l'UI.
+
+5. **Tests d'automatisation limités (SC-010)** : Faute d'environnement de test Supabase dédié, la couverture de tests automatisés est volontairement limitée à la validation unitaire (exerciceValidation.test.js). Les tests d'intégration RLS, trigger, suppression/archivage sont absents par décision.
+
+Ces exceptions sont documentées pour traçabilité et ne constituent pas des violations de la constitution. Tout retour à la conformité nécessiterait un amendement formel.

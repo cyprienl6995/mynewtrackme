@@ -27,3 +27,12 @@ dist-ssr
 src/services/Firebase-config.js
 .env
 .env.*
+
+docs/retro/.scan
+
+.continue
+.firebase
+.opencode
+app-design
+firebase.json
+AUDIT.md

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Dumbbell, BookOpen, Loader2, AlertTriangle, ChevronUp } from 'lucide-react'
-import { fetchPrograms, fetchAllProgramEntries } from '../services/programService.js'
+import { Dumbbell, BookOpen, Loader2, AlertTriangle, ChevronUp, Activity } from 'lucide-react'
+import { fetchPrograms } from '../services/programService.js'
 import { fetchSessions, launchSession, fetchAllSessionEntries } from '../services/sessionService.js'
 import { fetchExercises } from '../services/exerciseService.js'
+import MonthlyIntensityChart from '../components/MonthlyIntensityChart.jsx'
 
 export default function Home() {
   const navigate = useNavigate()
@@ -13,6 +14,8 @@ export default function Home() {
   const [kpis, setKpis] = useState({ programs: 0, sessions: 0, exercises: 0, tonnage: 0, reps: 0, intensity: 0 })
   const [recentPrograms, setRecentPrograms] = useState([])
   const [programStats, setProgramStats] = useState({})
+  const [monthlyIntensity, setMonthlyIntensity] = useState([])
+  const [averages, setAverages] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [flipping, setFlipping] = useState(null)
@@ -21,11 +24,10 @@ export default function Home() {
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
-    const [pRes, sRes, eRes, entRes, sessEntRes] = await Promise.all([
+    const [pRes, sRes, eRes, sessEntRes] = await Promise.all([
       fetchPrograms(true),
       fetchSessions(),
       fetchExercises(),
-      fetchAllProgramEntries(),
       fetchAllSessionEntries(),
     ])
     if (pRes.error) {
@@ -36,13 +38,12 @@ export default function Home() {
     const progs = pRes.data || []
     const sessions = sRes.error ? [] : (sRes.data || [])
     const exercises = eRes.error ? [] : (eRes.data || [])
-    const entries = entRes.error ? [] : (entRes.data || [])
     const sessionEntries = sessEntRes.error ? [] : (sessEntRes.data || [])
 
-    // Tonnage / reps / intensité (programmes)
+    // Tonnage / reps / intensité (séances réalisées)
     let tonnage = 0
     let reps = 0
-    entries.forEach((e) => {
+    sessionEntries.forEach((e) => {
       const series = e.series || 0
       const repetitions = e.repetitions || 0
       const poids = e.poids || 0
@@ -73,6 +74,59 @@ export default function Home() {
     })
     setProgramStats(stats)
 
+    // Intensité mensuelle (sur les séances réalisées)
+    const sessionById = new Map((sessions || []).map((s) => [s.id, s]))
+    const monthlyMap = new Map()
+    ;(sessionEntries || []).forEach((e) => {
+      const session = sessionById.get(e.session_id)
+      if (!session || !session.created_at) return
+      const d = new Date(session.created_at)
+      if (isNaN(d.getTime())) return
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      if (!monthlyMap.has(key)) monthlyMap.set(key, { tonnage: 0, reps: 0 })
+      const acc = monthlyMap.get(key)
+      const series = e.series || 0
+      const repetitions = e.repetitions || 0
+      const poids = e.poids || 0
+      acc.tonnage += poids * series * repetitions
+      acc.reps += series * repetitions
+    })
+    const monthlyData = Array.from(monthlyMap.entries())
+      .map(([key, v]) => ({
+        key,
+        label: `${key.slice(5)}/${key.slice(2, 4)}`,
+        intensity: v.reps > 0 ? v.tonnage / v.reps : 0,
+        tonnage: v.tonnage,
+        reps: v.reps,
+      }))
+      .sort((a, b) => a.key.localeCompare(b.key))
+    setMonthlyIntensity(monthlyData)
+
+    // Moyennes par séance (intensité moyenne = moyenne des intensités par séance)
+    const perSession = new Map()
+    ;(sessionEntries || []).forEach((e) => {
+      if (!perSession.has(e.session_id)) perSession.set(e.session_id, { tonnage: 0, reps: 0 })
+      const acc = perSession.get(e.session_id)
+      const series = e.series || 0
+      const repetitions = e.repetitions || 0
+      const poids = e.poids || 0
+      acc.tonnage += poids * series * repetitions
+      acc.reps += series * repetitions
+    })
+    let intensitySum = 0
+    let intensityCount = 0
+    perSession.forEach((v) => {
+      if (v.reps > 0) {
+        intensitySum += v.tonnage / v.reps
+        intensityCount += 1
+      }
+    })
+    setAverages({
+      tonnagePerSession: sessions.length > 0 ? tonnage / sessions.length : 0,
+      repsPerSession: sessions.length > 0 ? reps / sessions.length : 0,
+      intensityPerSession: intensityCount > 0 ? intensitySum / intensityCount : 0,
+    })
+
     // Tuiles
     const emptyProg = progs.find((p) => (p.name || '').trim().toLowerCase() === 'empty')
     const recentIds = []
@@ -96,7 +150,7 @@ export default function Home() {
 
     setTiles(tileProgs)
     setKpis({
-      programs: progs.filter((p) => !p.archive).length,
+      programs: progs.length,
       sessions: sessions.length,
       exercises: exercises.length,
       tonnage,
@@ -233,6 +287,17 @@ export default function Home() {
               ))}
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Intensité mensuelle */}
+      <section className="card bg-base-100 shadow-sm border border-base-content/10">
+        <div className="card-body p-4">
+          <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
+            <Activity className="w-5 h-5 text-primary" />
+            Intensité mensuelle
+          </h3>
+          <MonthlyIntensityChart data={monthlyIntensity} averages={averages} />
         </div>
       </section>
 

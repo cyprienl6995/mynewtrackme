@@ -9,7 +9,7 @@ const Program = lazy(() => import('./pages/Program.jsx'))
 const Sessions = lazy(() => import('./pages/Sessions.jsx'))
 const Session = lazy(() => import('./pages/Session.jsx'))
 const History = lazy(() => import('./pages/History.jsx'))
-const FirebaseTest = lazy(() => import('./pages/FirebaseTest.jsx'))
+// const FirebaseTest = lazy(() => import('./pages/FirebaseTest.jsx'))
 const Login = lazy(() => import('./pages/Login.jsx'))
 
 function ProtectedRoutes() {
@@ -37,7 +37,7 @@ function AppRoutes() {
         <Route path="/sessions" element={<Sessions />} />
         <Route path="/session/:id" element={<Session />} />
         <Route path="/history" element={<History />} />
-        <Route path="/firebase-test" element={<FirebaseTest />} />
+        {/* <Route path="/firebase-test" element={<FirebaseTest />} /> */}
       </Route>
       <Route path="*" element={<Navigate to={isAuthenticated ? '/' : '/login'} replace />} />
     </Routes>

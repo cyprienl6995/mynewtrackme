@@ -149,8 +149,8 @@
 - [ ] T054 [P] [US4] Create SessionHistory component listing sessions with date, name, and entry count (src/components/SessionHistory.jsx)
 - [ ] T055 [US4] Implement program list service for history view (SELECT * FROM programs WHERE user_id = ? ORDER BY created_at DESC) (src/services/historyService.js)
 - [ ] T056 [US4] Implement session list service with joined exercices_session (SELECT *, exercices_session(*) FROM sessions WHERE user_id = ? ORDER BY created_at DESC) (src/services/historyService.js)
-- [X] T057 [US4] Create History page combining program list and session list (src/pages/History.jsx)
-- [X] T058 [US4] Verify session details show values actually entered, independent of program changes (FR-028) (src/pages/History.jsx)
+- [ ] T057 [US4] Create History page combining program list and session list (src/pages/History.jsx) **→ Page créée mais route /history volontairement désactivée dans App.jsx/Layout.jsx (commit courant). Réactiver la route si l'historique doit être accessible.**
+- [ ] T058 [US4] Verify session details show values actually entered, independent of program changes (FR-028) (src/pages/History.jsx) **→ Dépend de la réactivation de la route /history.**
 
 **Checkpoint**: At this point, User Story 4 should be fully functional and testable independently
 
@@ -320,13 +320,13 @@ The following must be resolved before implementation can proceed with confidence
 
 **Purpose**: Capture work delivered that was not in the original task list, so Spec Kit can reconcile.
 
-- [X] T073 [US6] Create Home (Accueil) page with quick-launch tiles (EMPTY program + most recently used program), KPIs (programs, sessions, exercises, tonnage, reps, intensity), recent programs list, scroll-to-top (src/pages/Home.jsx)
+- [X] T073 [US6] Create Home (Accueil) page with quick-launch tiles (EMPTY program + most recently used program), KPIs (programs, sessions, exercises, tonnage, reps, intensity), recent programs list, scroll-to-top (src/pages/Home.jsx) **→ Note : KPI "programs" compte tous les programmes (y compris archivés), décision produit volontaire.**
 - [X] T074 [US6] Wire Home navigation in App.jsx (home tab, dock, handlers onLaunchSession/onOpenProgram) (src/App.jsx)
 - [X] T075 [US3] Implement session deletion with cascade (deleteSession service + UI button) (src/services/sessionService.js, src/pages/Session.jsx)
-- [X] T076 [US2] Implement archived programs tab (viewMode active/archived) with swipe navigation (touch handlers) (src/pages/Program.jsx)
+- [ ] T076 [US2] Implement archived programs tab (viewMode active/archived) with swipe navigation (touch handlers) (src/pages/Program.jsx) **→ RETIRÉ : swipe mobile volontairement retiré. Tâche requalifiée en non applicable. Garder l'onglet archivé (viewMode) déjà implémenté, mais retirer la partie swipe.**
 - [X] T077 [US5] Icon harmonization via lucide-react across pages/components (src/**/*.jsx)
 - [X] T078 [US5] Theme switching (light/dark/system) with persistence (src/lib/theme.js, src/App.jsx)
-- [X] T079 [US5] Firebase configuration + diagnostic page (src/services/firebaseConfig.js, src/pages/FirebaseTest.jsx)
+- [X] T079 [US5] Firebase configuration + diagnostic page (src/services/firebaseConfig.js, src/pages/FirebaseTest.jsx) **→ Page créée mais route /firebase-test volontairement désactivée dans App.jsx/Layout.jsx (commit courant).**
 - [X] T080 [US5] Scroll-to-top floating buttons on Home/Program/History (src/pages/*.jsx)
 - [X] T081 [US2] Program sorting by last usage (src/pages/Program.jsx)
 - [X] T082 [US4] Session notes editing (src/pages/Session.jsx, sessionService.updateSession)

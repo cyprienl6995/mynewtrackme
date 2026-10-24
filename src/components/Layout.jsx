@@ -49,8 +49,8 @@ export default function Layout() {
           <button type="button" className={`btn btn-ghost ${isActive('/exercises') ? 'btn-primary' : ''}`} onClick={() => navigate('/exercises')}>Exercices</button>
           <button type="button" className={`btn btn-ghost ${isActive('/programs') ? 'btn-primary' : ''}`} onClick={() => navigate('/programs')}>Programmes</button>
           <button type="button" className={`btn btn-ghost ${isActive('/sessions') ? 'btn-primary' : ''}`} onClick={() => navigate('/sessions')}>Séances</button>
-          <button type="button" className={`btn btn-ghost ${isActive('/history') ? 'btn-primary' : ''}`} onClick={() => navigate('/history')}>Historique</button>
-          <button type="button" className={`btn btn-ghost ${isActive('/firebase-test') ? 'btn-primary' : ''}`} onClick={() => navigate('/firebase-test')}>Firebase Test</button>
+          {/* <button type="button" className={`btn btn-ghost ${isActive('/history') ? 'btn-primary' : ''}`} onClick={() => navigate('/history')}>Historique</button> */}
+          {/* <button type="button" className={`btn btn-ghost ${isActive('/firebase-test') ? 'btn-primary' : ''}`} onClick={() => navigate('/firebase-test')}>Firebase Test</button> */}
         </div>
         <div className="navbar-end hidden lg:flex gap-2">
           {installPrompt && (

@@ -89,7 +89,7 @@ En tant qu'utilisateur, je veux retrouver mes programmes et mes séances précé
 
 1. **Given** je suis sur la page des programmes, **When** je consulte la liste, **Then** je peux voir tous mes programmes et ouvrir la fiche d'un programme.
 2. **Given** je consulte la liste des programmes, **When** un programme est archivé, **Then** je peux le distinguer des programmes utilisables pour créer une séance.
-3. **Given** je consulte l'historique des séances, **When** je cherche une séance passée, **Then** je peux l'ouvrir et consulter ses détails.
+3. **Given** je consulte l'historique des séances, **When** je cherche une séance passée, **Then** je peux l'ouvrir et consulter ses détails. **Note : la route /history et le lien navbar sont volontairement désactivés dans le commit courant (page History existe mais inaccessible via UI).**
 4. **Given** je modifie un programme après avoir créé une séance à partir de celui-ci, **When** la modification est enregistrée, **Then** les informations de la séance passée restent inchangées.
 
 ---
@@ -220,11 +220,11 @@ En tant qu’utilisateur, je veux m’authentifier pour accéder à mes données
 
 ### Functional Requirements (additions)
 
-- **FR-036**: Le systeme MUST proposer une page d'accueil (Accueil) avec des tuiles de lancement rapide pour le programme EMPTY et le programme le plus recemment utilise, des indicateurs (programmes, seances, exercices, tonnage, repetitions, intensite) et la liste des programmes recents.
+- **FR-036**: Le systeme MUST proposer une page d'accueil (Accueil) avec des tuiles de lancement rapide pour le programme EMPTY et le programme le plus recemment utilise, des indicateurs (programmes, seances, exercices, tonnage, repetitions, intensite) et la liste des programmes recents. **Note : l'indicateur "programmes" compte tous les programmes (y compris archivés), décision produit volontaire.**
 - **FR-037**: Le systeme MUST permettre la suppression d'une seance et de ses exercices de seance associes (cascade), apres confirmation.
-- **FR-038**: Le systeme MUST permettre la navigation par glissement (swipe) entre programmes sur la page Programmes (mobile).
+- **FR-038**: **RETIRÉE (décision produit) : Le swipe mobile a été retiré volontairement. L'exigence n'est plus applicable.**
 - **FR-039**: Le systeme MUST proposer un basculement de theme (clair/sombre/systeme) avec persistance locale.
-- **FR-040**: Le systeme SHOULD exposer une page de diagnostic Firebase optionnelle (configuration via variables d'environnement VITE_FIREBASE_*), sans dependance bloquante sur Firebase pour les fonctionnalites principales.
+- **FR-040**: Le systeme SHOULD exposer une page de diagnostic Firebase optionnelle (configuration via variables d'environnement VITE_FIREBASE_*), sans dependance bloquante sur Firebase pour les fonctionnalites principales. **Note : route /firebase-test volontairement désactivée dans le commit courant (page existe mais inaccessible via UI).**
 
 ### Key Entities
 
