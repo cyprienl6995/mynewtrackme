@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js'
 import { getCachedUserId } from './auth.js'
+import { aggregateEntries } from '../lib/metrics.js'
 
 // Colonnes réellement utilisées par l'interface (évite SELECT *)
 const PROGRAM_COLUMNS = 'id, created_at, name, description, archive'
@@ -276,32 +277,12 @@ export async function removeProgramEntry({ id }) {
  * Retourne : { entryCount, totalSeries, totalRepetitions, totalWeight }
  */
 export function computeProgramIndicators(entries) {
-  if (!entries || entries.length === 0) {
-    return { entryCount: 0, totalSeries: 0, totalRepetitions: 0, totalWeight: 0, intensity: 0 }
-  }
-
-  let totalSeries = 0
-  let totalRepetitions = 0
-  let totalWeight = 0
-
-  entries.forEach((entry) => {
-    const series = entry.series || 0
-    const repetitions = entry.repetitions || 0
-    const poids = entry.poids || 0
-    totalSeries += series
-    // KPI repetitions = somme (series * repetitions) par entree
-    totalRepetitions += series * repetitions
-    // KPI charge = somme (series * repetitions * poids) par entree
-    totalWeight += series * repetitions * poids
-  })
-
-  const intensity = totalRepetitions > 0 ? totalWeight / totalRepetitions : 0
-
+  const { count, series, reps, tonnage, intensity } = aggregateEntries(entries)
   return {
-    entryCount: entries.length,
-    totalSeries,
-    totalRepetitions,
-    totalWeight,
+    entryCount: count,
+    totalSeries: series,
+    totalRepetitions: reps,
+    totalWeight: tonnage,
     intensity: Math.round(intensity * 100) / 100,
   }
 }

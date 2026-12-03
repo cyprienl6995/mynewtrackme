@@ -4,6 +4,7 @@ import { Dumbbell, BookOpen, AlertTriangle, ChevronUp, Activity } from 'lucide-r
 import { fetchPrograms } from '../services/programService.js'
 import { fetchSessions, launchSession, fetchAllSessionEntries } from '../services/sessionService.js'
 import { fetchExercises } from '../services/exerciseService.js'
+import { aggregateEntries, entryTonnage, entryReps } from '../lib/metrics.js'
 import MonthlyIntensityChart from '../components/MonthlyIntensityChart.jsx'
 import { HomeSkeleton } from '../components/Skeletons.jsx'
 
@@ -51,16 +52,10 @@ export default function Home() {
     }
 
     // Tonnage / reps / intensité (séances réalisées)
-    let tonnage = 0
-    let reps = 0
-    sessionEntries.forEach((e) => {
-      const series = e.series || 0
-      const repetitions = e.repetitions || 0
-      const poids = e.poids || 0
-      tonnage += poids * series * repetitions
-      reps += series * repetitions
-    })
-    const intensity = reps > 0 ? tonnage / reps : 0
+    const totals = aggregateEntries(sessionEntries)
+    const tonnage = totals.tonnage
+    const reps = totals.reps
+    const intensity = totals.intensity
 
     // Stats par programme : nb de séances + tonnage cumulé des séances
     const stats = {}
@@ -76,10 +71,7 @@ export default function Home() {
     sessionEntries.forEach((se) => {
       const pid = sessionProg[se.session_id]
       if (pid && stats[pid]) {
-        const series = se.series || 0
-        const repetitions = se.repetitions || 0
-        const poids = se.poids || 0
-        stats[pid].tonnage += poids * series * repetitions
+        stats[pid].tonnage += entryTonnage(se)
       }
     })
     setProgramStats(stats)
@@ -95,11 +87,8 @@ export default function Home() {
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       if (!monthlyMap.has(key)) monthlyMap.set(key, { tonnage: 0, reps: 0 })
       const acc = monthlyMap.get(key)
-      const series = e.series || 0
-      const repetitions = e.repetitions || 0
-      const poids = e.poids || 0
-      acc.tonnage += poids * series * repetitions
-      acc.reps += series * repetitions
+      acc.tonnage += entryTonnage(e)
+      acc.reps += entryReps(e)
     })
     const monthlyData = Array.from(monthlyMap.entries())
       .map(([key, v]) => ({
@@ -117,11 +106,8 @@ export default function Home() {
     ;(sessionEntries || []).forEach((e) => {
       if (!perSession.has(e.session_id)) perSession.set(e.session_id, { tonnage: 0, reps: 0 })
       const acc = perSession.get(e.session_id)
-      const series = e.series || 0
-      const repetitions = e.repetitions || 0
-      const poids = e.poids || 0
-      acc.tonnage += poids * series * repetitions
-      acc.reps += series * repetitions
+      acc.tonnage += entryTonnage(e)
+      acc.reps += entryReps(e)
     })
     let intensitySum = 0
     let intensityCount = 0
