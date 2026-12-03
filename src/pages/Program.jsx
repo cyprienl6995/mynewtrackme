@@ -848,7 +848,7 @@ export default function Program() {
             Modifier l'entrée
           </h3>
           <form className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="form-control">
                 <label className="label">
                   <span className="label-text">Séries</span>
@@ -918,7 +918,7 @@ export default function Program() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="form-control">
                 <label className="label">
                   <span className="label-text">Poids (kg)</span>
@@ -984,19 +984,19 @@ export default function Program() {
               </select>
             </div>
           </form>
-          <div className="modal-action flex justify-between gap-3">
+          <div className="modal-action flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             <button
               type="button"
-              className="btn btn-error btn-outline btn-sm"
+              className="btn btn-error btn-outline btn-sm w-full sm:w-auto"
               onClick={openRemoveEntryConfirm}
             >
               <Trash2 className="w-4 h-4 mr-1" />
               Retirer
             </button>
-            <div className="flex gap-3">
+            <div className="flex gap-3 w-full sm:w-auto">
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost flex-1 sm:flex-none"
                 onClick={() => setShowEditEntryModal(false)}
               >
                 <X className="w-4 h-4 mr-1" />
@@ -1004,7 +1004,7 @@ export default function Program() {
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary flex-1 sm:flex-none"
                 onClick={handleUpdateEntrySubmit}
               >
                 <CheckCircle className="w-4 h-4 mr-1" />
