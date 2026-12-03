@@ -3,7 +3,6 @@ import {
   Dumbbell,
   Search,
   Plus,
-  Minus,
   Edit,
   Trash2,
   X,
@@ -22,9 +21,10 @@ import {
   updateExercise,
   deleteExercise,
 } from '../services/exerciseService.js'
-import { validateExercise, MUSCLE_GROUPS } from '../lib/validation.js'
-import { isBackdropClick } from '../lib/modal.js'
+import { validateExercise } from '../lib/validation.js'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
+import ExerciseFormModal from '../components/ExerciseFormModal.jsx'
+import ExerciseDeleteModal from '../components/ExerciseDeleteModal.jsx'
 import { ExerciseGridSkeleton } from '../components/Skeletons.jsx'
 
 
@@ -459,412 +459,32 @@ export default function Exercises() {
       )}
 
       {/* Modal : Créer un exercice */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Nouvel exercice"
+      <ExerciseFormModal
         open={showCreateModal}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowCreateModal(false)
-        }}
-      >
-        <div className="modal-box max-w-md">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Plus className="w-5 h-5 text-primary" />
-            Nouvel exercice
-          </h3>
-          <form className="space-y-4">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Nom de l'exercice</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Ex. Développé couché"
-                value={createForm.name}
-                onChange={(e) => handleCreateInput('name', e.target.value)}
-                className="input input-bordered w-full"
-                required
-              />
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Description</span>
-              </label>
-              <textarea
-                placeholder="Décrivez l'exercice…"
-                value={createForm.description}
-                onChange={(e) => handleCreateInput('description', e.target.value)}
-                className="textarea textarea-bordered w-full"
-                rows={3}
-              />
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Groupe musculaire</span>
-              </label>
-              <select
-                value={createForm.muscle_group}
-                onChange={(e) => handleCreateInput('muscle_group', e.target.value)}
-                className="select select-bordered w-full"
-              >
-                <option value="">Sélectionner un groupe…</option>
-                {MUSCLE_GROUPS.map((mg) => (
-                  <option key={mg} value={mg}>
-                    {mg}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Répétitions</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(createForm.repetitions) || 0
-                      handleCreateInput('repetitions', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={createForm.repetitions}
-                    onChange={(e) => handleCreateInput('repetitions', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(createForm.repetitions) || 0
-                      handleCreateInput('repetitions', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Séries</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(createForm.series) || 0
-                      handleCreateInput('series', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={createForm.series}
-                    onChange={(e) => handleCreateInput('series', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(createForm.series) || 0
-                      handleCreateInput('series', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Poids (kg)</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(createForm.poids) || 0
-                      handleCreateInput('poids', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={createForm.poids}
-                    onChange={(e) => handleCreateInput('poids', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(createForm.poids) || 0
-                      handleCreateInput('poids', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </form>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowCreateModal(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleCreateSubmit}
-            >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Créer
-            </button>
-          </div>
-        </div>
-      </div>
+        mode="create"
+        form={createForm}
+        onChange={handleCreateInput}
+        onSubmit={handleCreateSubmit}
+        onClose={() => setShowCreateModal(false)}
+      />
 
       {/* Modal : Modifier un exercice */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Modifier l'exercice"
+      <ExerciseFormModal
         open={showEditModal}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowEditModal(false)
-        }}
-      >
-        <div className="modal-box max-w-md">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Edit className="w-5 h-5 text-primary" />
-            Modifier l'exercice
-          </h3>
-          <form className="space-y-4">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Nom de l'exercice</span>
-              </label>
-              <input
-                type="text"
-                value={editForm.name}
-                onChange={(e) => handleEditInput('name', e.target.value)}
-                className="input input-bordered w-full"
-                required
-              />
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Description</span>
-              </label>
-              <textarea
-                value={editForm.description}
-                onChange={(e) => handleEditInput('description', e.target.value)}
-                className="textarea textarea-bordered w-full"
-                rows={3}
-              />
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Groupe musculaire</span>
-              </label>
-              <select
-                value={editForm.muscle_group}
-                onChange={(e) => handleEditInput('muscle_group', e.target.value)}
-                className="select select-bordered w-full"
-              >
-                <option value="">Sélectionner un groupe…</option>
-                {MUSCLE_GROUPS.map((mg) => (
-                  <option key={mg} value={mg}>
-                    {mg}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Répétitions</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editForm.repetitions) || 0
-                      handleEditInput('repetitions', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editForm.repetitions}
-                    onChange={(e) => handleEditInput('repetitions', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editForm.repetitions) || 0
-                      handleEditInput('repetitions', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Séries</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editForm.series) || 0
-                      handleEditInput('series', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editForm.series}
-                    onChange={(e) => handleEditInput('series', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editForm.series) || 0
-                      handleEditInput('series', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Poids (kg)</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editForm.poids) || 0
-                      handleEditInput('poids', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editForm.poids}
-                    onChange={(e) => handleEditInput('poids', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editForm.poids) || 0
-                      handleEditInput('poids', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </form>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowEditModal(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleUpdateSubmit}
-            >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Enregistrer
-            </button>
-          </div>
-        </div>
-      </div>
+        mode="edit"
+        form={editForm}
+        onChange={handleEditInput}
+        onSubmit={handleUpdateSubmit}
+        onClose={() => setShowEditModal(false)}
+      />
 
       {/* Modal : Confirmer suppression */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Confirmer la suppression"
+      <ExerciseDeleteModal
         open={showDeleteConfirm}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowDeleteConfirm(false)
-        }}
-      >
-        <div className="modal-box">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Trash2 className="w-5 h-5 text-error" />
-            Confirmer la suppression
-          </h3>
-          <p className="mb-6">
-            {deleteTarget ? UI.messages.deleteConfirm(deleteTarget.name) : ''}
-          </p>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowDeleteConfirm(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-error"
-              onClick={handleDelete}
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              Supprimer
-            </button>
-          </div>
-        </div>
-      </div>
+        message={deleteTarget ? UI.messages.deleteConfirm(deleteTarget.name) : ''}
+        onConfirm={handleDelete}
+        onClose={() => setShowDeleteConfirm(false)}
+      />
 
       {/* Floating scroll-to-top button */}
       {showScrollTop && (
