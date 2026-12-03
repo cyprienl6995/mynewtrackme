@@ -27,6 +27,7 @@ dist-ssr
 src/services/Firebase-config.js
 .env
 .env.*
+!.env.example
 
 docs/retro/.scan
 
