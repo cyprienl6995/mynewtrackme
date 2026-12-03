@@ -50,12 +50,14 @@ This is a Progressive Web App (PWA) project for a fitness tracking application. 
 
 ## 🧰 Technologies Used
 
-- **React** - For building the frontend UI.
-- **Vite** - For fast development and build process.
-- **TypeScript** (optional) - For type safety and better code structure.
-- **ESLint** - For code quality and style enforcement.
-- **Supabase** - For backend services and database.
-- **PWA** - For offline support and installability.
+- **React 19** - Frontend UI.
+- **Vite 8** - Build et serveur de développement.
+- **Tailwind CSS 4 + DaisyUI 5** - Design system et thème.
+- **React Router 7** - Routage SPA (routes paresseuses / code-splitting).
+- **Supabase** - Backend : Auth (email/mot de passe), PostgreSQL, RLS.
+- **Vitest** - Tests unitaires.
+- **ESLint** - Qualité et style du code.
+- **PWA** - Installabilité (service worker + manifest).
 
 ## 📱 How to Run the App
 
@@ -96,6 +98,29 @@ This will create a production-ready build in the `dist/` directory.
 - **Tasks**: [tasks.md](specs/001-fitness-tracking-pwa/tasks.md)
 - **Supabase API Contract**: [supabase-api.md](specs/001-fitness-tracking-pwa/contracts/supabase-api.md)
 - **Requirements Checklist**: [requirements.md](specs/001-fitness-tracking-pwa/checklists/requirements.md)
+
+## ✅ Qualité, tests et CI
+
+```bash
+npm run lint    # ESLint (0 erreur attendue)
+npm run test    # Vitest (tests unitaires)
+npm run build   # Build de production (dist/)
+```
+
+La CI GitHub Actions (`.github/workflows/ci.yml`) exécute lint + tests + build
+sur chaque push et pull request.
+
+## 🚀 Déploiement
+
+Le frontend est un SPA statique déployé sur **Firebase Hosting**
+(projet `trackmysport-7e66a`).
+
+```bash
+npm run build
+firebase deploy --only hosting
+```
+
+Les en-têtes de sécurité (CSP, etc.) sont définis dans `firebase.json`.
 
 ## 🛠️ Notes
 
