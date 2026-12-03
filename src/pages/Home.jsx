@@ -41,6 +41,15 @@ export default function Home() {
     const exercises = eRes.error ? [] : (eRes.data || [])
     const sessionEntries = sessEntRes.error ? [] : (sessEntRes.data || [])
 
+    // Signale les erreurs secondaires au lieu de les masquer en tableaux vides.
+    const secondaryErrors = []
+    if (sRes.error) secondaryErrors.push('séances')
+    if (eRes.error) secondaryErrors.push('exercices')
+    if (sessEntRes.error) secondaryErrors.push('entrées de séance')
+    if (secondaryErrors.length > 0) {
+      setError(`Certaines données n'ont pas pu être chargées : ${secondaryErrors.join(', ')}.`)
+    }
+
     // Tonnage / reps / intensité (séances réalisées)
     let tonnage = 0
     let reps = 0

@@ -16,6 +16,12 @@ import { getCachedUserId } from './auth.js'
 const EXERCISE_COLUMNS = 'id, created_at, name, description, muscle_group, repetitions, series, poids'
 const EXERCISES_PAGE_SIZE = 24
 
+// Echappe les caracteres speciaux du motif LIKE (% et _) saisis par l'utilisateur,
+// afin qu'ils soient traites comme des caracteres litteraux et non comme des jokers.
+function escapeLikePattern(term) {
+  return String(term ?? '').replace(/[\\%_]/g, '\\$&')
+}
+
 // Cache mémoire court terme pour limiter les appels Supabase
 let _exercisesCache = null
 let _exercisesCacheAt = 0
@@ -92,7 +98,7 @@ export async function searchExercises(searchTerm) {
   const { data, error } = await supabase
     .from('exercices')
     .select(EXERCISE_COLUMNS)
-    .ilike('name', `%${searchTerm}%`)
+    .ilike('name', `%${escapeLikePattern(searchTerm)}%`)
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -117,7 +123,7 @@ export async function searchExercisesPage(searchTerm, { page = 0, pageSize = EXE
   const { data, error } = await supabase
     .from('exercices')
     .select(EXERCISE_COLUMNS)
-    .ilike('name', `%${searchTerm}%`)
+    .ilike('name', `%${escapeLikePattern(searchTerm)}%`)
     .order('created_at', { ascending: false })
     .range(from, to)
 

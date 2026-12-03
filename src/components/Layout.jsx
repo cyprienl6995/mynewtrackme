@@ -80,19 +80,19 @@ export default function Layout() {
 
       {/* Dock mobile */}
       <div className="dock dock-lg sm:dock-xl lg:dock-xl lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-auto max-w-[95vw] rounded-2xl shadow-lg bg-base-200/90 backdrop-blur gap-2 p-2">
-        <button type="button" className={isActive('/') ? 'dock-active' : ''} onClick={() => navigate('/')}>
+        <button type="button" className={isActive('/') ? 'dock-active' : ''} onClick={() => navigate('/')} aria-label="Accueil">
           <HomeIcon className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Accueil</span>
         </button>
-        <button type="button" className={isActive('/exercises') ? 'dock-active' : ''} onClick={() => navigate('/exercises')}>
+        <button type="button" className={isActive('/exercises') ? 'dock-active' : ''} onClick={() => navigate('/exercises')} aria-label="Exercices">
           <Dumbbell className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Exercices</span>
         </button>
-        <button type="button" className={isActive('/programs') ? 'dock-active' : ''} onClick={() => navigate('/programs')}>
+        <button type="button" className={isActive('/programs') ? 'dock-active' : ''} onClick={() => navigate('/programs')} aria-label="Programmes">
           <BookOpen className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Programmes</span>
         </button>
-        <button type="button" className={isActive('/sessions') ? 'dock-active' : ''} onClick={() => navigate('/sessions')}>
+        <button type="button" className={isActive('/sessions') ? 'dock-active' : ''} onClick={() => navigate('/sessions')} aria-label="Séances">
           <ClipboardList className="w-7 h-7" />
           <span className="dock-label hidden sm:inline">Séances</span>
         </button>

@@ -39,6 +39,7 @@ import { validateProgram } from '../lib/validation.js'
 import { fetchExercises } from '../services/exerciseService.js'
 import { CATEGORIES, getCategoryDisplay, getCategoryBadgeClass } from '../lib/categories.js'
 import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
+import { isBackdropClick } from '../lib/modal.js'
 import { ProgramSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
 
@@ -839,7 +840,7 @@ export default function Program() {
         className="modal"
         open={showCreateModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowCreateModal(false)
+          if (isBackdropClick(e)) setShowCreateModal(false)
         }}
       >
         <div className="modal-box max-w-md">
@@ -900,7 +901,7 @@ export default function Program() {
         className="modal"
         open={showEditModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowEditModal(false)
+          if (isBackdropClick(e)) setShowEditModal(false)
         }}
       >
         <div className="modal-box max-w-md">
@@ -959,7 +960,7 @@ export default function Program() {
         className="modal"
         open={showAddExerciseModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowAddExerciseModal(false)
+          if (isBackdropClick(e)) setShowAddExerciseModal(false)
         }}
       >
         <div className="modal-box max-w-lg">
@@ -989,7 +990,7 @@ export default function Program() {
         className="modal"
         open={showArchiveConfirm}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowArchiveConfirm(false)
+          if (isBackdropClick(e)) setShowArchiveConfirm(false)
         }}
       >
         <div className="modal-box">
@@ -1026,7 +1027,7 @@ export default function Program() {
         className="modal"
         open={showEditEntryModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowEditEntryModal(false)
+          if (isBackdropClick(e)) setShowEditEntryModal(false)
         }}
       >
         <div className="modal-box max-w-md">

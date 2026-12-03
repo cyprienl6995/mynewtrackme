@@ -32,6 +32,7 @@ import { CATEGORIES, getCategoryBadgeClass } from '../lib/categories.js'
 import { fetchExercises } from '../services/exerciseService.js'
 import SessionEntryRow from '../components/SessionEntryRow.jsx'
 import SessionExerciseAdder from '../components/SessionExerciseAdder.jsx'
+import { isBackdropClick } from '../lib/modal.js'
 import { SessionSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
 export default function Session() {
@@ -437,7 +438,7 @@ export default function Session() {
         className="modal"
         open={showTransformModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowTransformModal(false)
+          if (isBackdropClick(e)) setShowTransformModal(false)
         }}
       >
         <div className="modal-box max-w-md">

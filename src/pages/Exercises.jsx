@@ -23,6 +23,7 @@ import {
   deleteExercise,
 } from '../services/exerciseService.js'
 import { validateExercise, MUSCLE_GROUPS } from '../lib/validation.js'
+import { isBackdropClick } from '../lib/modal.js'
 import { ExerciseGridSkeleton } from '../components/Skeletons.jsx'
 
 
@@ -454,7 +455,7 @@ export default function Exercises() {
         className="modal"
         open={showCreateModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowCreateModal(false)
+          if (isBackdropClick(e)) setShowCreateModal(false)
         }}
       >
         <div className="modal-box max-w-md">
@@ -636,7 +637,7 @@ export default function Exercises() {
         className="modal"
         open={showEditModal}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowEditModal(false)
+          if (isBackdropClick(e)) setShowEditModal(false)
         }}
       >
         <div className="modal-box max-w-md">
@@ -816,7 +817,7 @@ export default function Exercises() {
         className="modal"
         open={showDeleteConfirm}
         onClick={(e) => {
-          if (String(e.target.className).includes('modal')) setShowDeleteConfirm(false)
+          if (isBackdropClick(e)) setShowDeleteConfirm(false)
         }}
       >
         <div className="modal-box">

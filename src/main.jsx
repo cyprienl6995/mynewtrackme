@@ -25,17 +25,21 @@ if ('serviceWorker' in navigator) {
 
 import { onLCP, onINP, onCLS } from 'web-vitals'
 
-onLCP((metric) => {
-  console.log('LCP:', metric.value)
-})
+// Les metriques Web Vitals ne sont journalisees qu'en developpement.
+// En production, aucun endpoint RUM n'est branche : on evite le bruit en console.
+if (import.meta.env.DEV) {
+  onLCP((metric) => {
+    console.log('LCP:', metric.value)
+  })
 
-onINP((metric) => {
-  console.log('INP:', metric.value)
-})
+  onINP((metric) => {
+    console.log('INP:', metric.value)
+  })
 
-onCLS((metric) => {
-  console.log('CLS:', metric.value)
-})
+  onCLS((metric) => {
+    console.log('CLS:', metric.value)
+  })
+}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
