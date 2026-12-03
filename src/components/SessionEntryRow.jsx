@@ -39,7 +39,7 @@ export default function SessionEntryRow({ entry, exercise, onUpdate, onRemove, o
 
   if (editing) {
     return (
-      <div className="card bg-base-100 border-2 border-primary shadow-md">
+      <div className="card perf-list-item bg-base-100 border-2 border-primary shadow-md">
         <div className="card-body p-5 space-y-4">
           <div className="flex items-center gap-2 mb-2">
             <div className="bg-primary/10 rounded-lg p-2">
@@ -82,7 +82,7 @@ export default function SessionEntryRow({ entry, exercise, onUpdate, onRemove, o
   }
 
   return (
-    <div className="card bg-base-100 shadow-sm border border-base-content/10 hover:shadow-md transition-shadow">
+    <div className="card perf-list-item bg-base-100 shadow-sm border border-base-content/10 hover:shadow-md transition-shadow">
       <div className="card-body p-5 space-y-4">
         {/* Titre de l'exercice */}
         <div className="flex items-center gap-3">

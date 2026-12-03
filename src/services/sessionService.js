@@ -1,6 +1,15 @@
 import { supabase } from './supabaseClient.js'
 import { getCachedUserId } from './auth.js'
 
+// Colonnes réellement utilisées par l'interface (évite SELECT *)
+const SESSION_COLUMNS = 'id, created_at, programme_id, name, notes'
+const SESSION_ENTRY_COLUMNS = 'id, session_id, exercice_id, series, poids, repetitions, position, category'
+const CACHE_TTL = 30000
+const SESSIONS_PAGE_SIZE = 10
+
+// Cache ciblé par séance : évite de recharger toutes les entrées à chaque écran.
+const _sessionEntriesBySession = new Map()
+
 
 function formatDateFr(date) {
   const d = String(date.getDate()).padStart(2, '0')
@@ -29,7 +38,7 @@ export async function launchSession({ programmeId }) {
       programme_id: programmeId ?? null,
       name,
     })
-    .select()
+    .select(SESSION_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -43,7 +52,7 @@ export async function launchSession({ programmeId }) {
 export async function fetchSession(sessionId) {
   const { data, error } = await supabase
     .from('sessions')
-    .select('*')
+    .select(SESSION_COLUMNS)
     .eq('id', sessionId)
     .single()
 
@@ -68,7 +77,7 @@ export async function updateSession({ id, name, notes }) {
     .update(updateData)
     .eq('id', id)
     .eq('user_id', userId)
-    .select()
+    .select(SESSION_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -82,15 +91,22 @@ export async function updateSession({ id, name, notes }) {
 // ============================================================
 
 export async function fetchSessionEntries(sessionId) {
+  const now = Date.now()
+  const cached = _sessionEntriesBySession.get(sessionId)
+  if (cached && now - cached.at < CACHE_TTL) {
+    return { data: cached.data, error: null }
+  }
+
   const { data, error } = await supabase
     .from('exercices_session')
-    .select('*')
+    .select(SESSION_ENTRY_COLUMNS)
     .eq('session_id', sessionId)
     .order('position', { ascending: true })
 
   if (error) {
     return { data: null, error }
   }
+  _sessionEntriesBySession.set(sessionId, { data: data || [], at: now })
   return { data: data || [], error: null }
 }
 
@@ -106,7 +122,7 @@ export async function updateSessionEntry({ id, series, poids, repetitions, posit
     .from('exercices_session')
     .update(updateData)
     .eq('id', id)
-    .select()
+    .select(SESSION_ENTRY_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -154,7 +170,7 @@ export async function addSessionEntry({
       position: position || null,
       category: category || null,
     })
-    .select()
+    .select(SESSION_ENTRY_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -170,7 +186,6 @@ export async function addSessionEntry({
 // Cache mémoire court terme
 let _sessionsCache = null
 let _sessionsCacheAt = 0
-const CACHE_TTL = 30000
 
 export function invalidateSessionsCache() {
   _sessionsCache = null
@@ -185,7 +200,7 @@ export async function fetchSessions() {
 
   const { data, error } = await supabase
     .from('sessions')
-    .select('*')
+    .select(SESSION_COLUMNS)
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -194,6 +209,28 @@ export async function fetchSessions() {
   _sessionsCache = data || []
   _sessionsCacheAt = now
   return { data: _sessionsCache, error: null }
+}
+
+/**
+ * Liste paginée des séances (écrans Séances et Historique).
+ * On demande une ligne de plus que la page pour savoir s'il en reste.
+ */
+export async function fetchSessionsPage({ page = 0, pageSize = SESSIONS_PAGE_SIZE } = {}) {
+  const from = page * pageSize
+  const to = from + pageSize // inclusif : pageSize + 1 lignes
+
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(SESSION_COLUMNS)
+    .order('created_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    return { data: null, hasMore: false, error }
+  }
+
+  const rows = data || []
+  return { data: rows.slice(0, pageSize), hasMore: rows.length > pageSize, error: null }
 }
 
 // ============================================================
@@ -230,6 +267,7 @@ let _allSessionEntriesCacheAt = 0
 export function invalidateAllSessionEntriesCache() {
   _allSessionEntriesCache = null
   _allSessionEntriesCacheAt = 0
+  _sessionEntriesBySession.clear()
 }
 
 export async function fetchAllSessionEntries() {
@@ -240,7 +278,7 @@ export async function fetchAllSessionEntries() {
 
   const { data, error } = await supabase
     .from('exercices_session')
-    .select('*')
+    .select(SESSION_ENTRY_COLUMNS)
 
   if (error) {
     return { data: null, error }

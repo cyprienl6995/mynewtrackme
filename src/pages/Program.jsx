@@ -14,7 +14,6 @@ import {
   ChevronDown,
   CheckCircle,
   AlertTriangle,
-  Loader2,
   Dumbbell,
   Layers,
   Repeat,
@@ -29,7 +28,7 @@ import {
   createProgram,
   updateProgram,
   archiveProgram,
-  fetchAllProgramEntries,
+  fetchProgramEntries,
   addProgramEntry,
   updateProgramEntry,
   removeProgramEntry,
@@ -40,6 +39,7 @@ import { validateProgram } from '../lib/validation.js'
 import { fetchExercises } from '../services/exerciseService.js'
 import { CATEGORIES, getCategoryDisplay, getCategoryBadgeClass } from '../lib/categories.js'
 import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
+import { ProgramSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
 
 const UI = {
@@ -133,11 +133,11 @@ export default function Program() {
   // Charger les entrées d'un programme
   const loadEntries = useCallback(async (programmeId) => {
     setEntriesLoading(true)
-    const result = await fetchAllProgramEntries()
+    const result = await fetchProgramEntries(programmeId)
     if (result.error) {
       setSaveError(UI.messages.errorEntries)
     } else {
-      const entries = (result.data || []).filter((e) => e.programme_id === programmeId)
+      const entries = (result.data || [])
         .sort((a, b) => (a.position || 0) - (b.position || 0))
       setProgramEntries(entries)
       setIndicators(computeProgramIndicators(entries))
@@ -351,6 +351,22 @@ export default function Program() {
   const handleAddExercise = async (exercice) => {
     if (!selectedProgram) return
     setSaveError(null)
+    const tempId = `temp-${Date.now()}`
+    const optimistic = {
+      id: tempId,
+      programme_id: selectedProgram.id,
+      exercice_id: exercice.id,
+      series: exercice.series ?? null,
+      poids: exercice.poids ?? null,
+      repetitions: exercice.repetitions ?? null,
+      position: programEntries.length + 1,
+      category: null,
+    }
+    const previous = programEntries
+    const next = [...programEntries, optimistic]
+    setProgramEntries(next)
+    setIndicators(computeProgramIndicators(next))
+    setShowAddExerciseModal(false)
 
     const result = await addProgramEntry({
       programmeId: selectedProgram.id,
@@ -363,11 +379,37 @@ export default function Program() {
     })
 
     if (result.error) {
+      setProgramEntries(previous)
+      setIndicators(computeProgramIndicators(previous))
       setSaveError(result.error.message || 'Erreur lors de l\'ajout de l\'exercice.')
     } else {
+      setProgramEntries((prev) => prev.map((e) => (e.id === tempId ? result.data : e)))
       setSaveSuccess(UI.messages.successAddEntry)
-      setShowAddExerciseModal(false)
-      loadEntries(selectedProgram.id)
+    }
+  }
+
+  // ---- Réordonnancement optimiste ----
+  const moveEntry = async (index, direction) => {
+    const targetIndex = index + direction
+    if (targetIndex < 0 || targetIndex >= programEntries.length) return
+
+    const previous = programEntries
+    const entry = programEntries[index]
+    const target = programEntries[targetIndex]
+    const next = [...programEntries]
+    next[targetIndex] = { ...entry, position: target.position }
+    next[index] = { ...target, position: entry.position }
+    setProgramEntries(next)
+    setIndicators(computeProgramIndicators(next))
+
+    const [a, b] = await Promise.all([
+      updateProgramEntry({ id: entry.id, position: target.position }),
+      updateProgramEntry({ id: target.id, position: entry.position }),
+    ])
+    if (a.error || b.error) {
+      setProgramEntries(previous)
+      setIndicators(computeProgramIndicators(previous))
+      setSaveError('Erreur lors du réordonnancement.')
     }
   }
 
@@ -400,26 +442,37 @@ export default function Program() {
       category: editingEntry.category === '' ? null : editingEntry.category,
     }
 
+    const previous = programEntries
+    const next = programEntries.map((e) => (e.id === entryData.id ? { ...e, ...entryData } : e))
+    setProgramEntries(next)
+    setIndicators(computeProgramIndicators(next))
+    setShowEditEntryModal(false)
+
     const result = await updateProgramEntry(entryData)
     if (result.error) {
+      setProgramEntries(previous)
+      setIndicators(computeProgramIndicators(previous))
       setSaveError(result.error.message || 'Erreur lors de la mise à jour.')
     } else {
       setSaveSuccess(UI.messages.successUpdateEntry)
-      setShowEditEntryModal(false)
-      loadEntries(selectedProgram.id)
     }
   }
 
   // ---- Suppression d'une entrée ----
   const handleRemoveEntry = async (entry) => {
     setSaveError(null)
+    const previous = programEntries
+    const next = programEntries.filter((e) => e.id !== entry.id)
+    setProgramEntries(next)
+    setIndicators(computeProgramIndicators(next))
 
     const result = await removeProgramEntry({ id: entry.id })
     if (result.error) {
+      setProgramEntries(previous)
+      setIndicators(computeProgramIndicators(previous))
       setSaveError(result.error.message || 'Erreur lors de la suppression.')
     } else {
       setSaveSuccess(UI.messages.successRemoveEntry)
-      loadEntries(selectedProgram.id)
     }
   }
 
@@ -493,10 +546,7 @@ export default function Program() {
       )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-          <p className="text-base-content">Chargement des programmes…</p>
-        </div>
+        <ProgramSkeleton />
       ) : programs.length === 0 ? (
         <div className="card bg-base-100 text-center py-20 shadow-sm border border-base-content/10">
           <div className="card-body">
@@ -661,10 +711,7 @@ export default function Program() {
               </div>
 
               {entriesLoading ? (
-                <div className="flex flex-col items-center justify-center py-10">
-                  <Loader2 className="w-8 h-8 animate-spin text-primary mb-2" />
-                  <p className="text-base-content text-sm">Chargement des entrées…</p>
-                </div>
+                <EntryRowsSkeleton rows={5} />
               ) : programEntries.length === 0 ? (
                 <div className="text-center py-10">
                   <Dumbbell className="mx-auto mb-3 text-primary/30" size={64} />
@@ -704,14 +751,7 @@ export default function Program() {
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-xs"
-                                onClick={() => {
-                                  if (index > 0) {
-                                    const prevEntry = programEntries[index - 1]
-                                    updateProgramEntry({ id: entry.id, position: prevEntry.position })
-                                    updateProgramEntry({ id: prevEntry.id, position: entry.position })
-                                    loadEntries(selectedProgram.id)
-                                  }
-                                }}
+                                onClick={() => moveEntry(index, -1)}
                                 disabled={index === 0}
                                 title="Monter"
                               >
@@ -720,14 +760,7 @@ export default function Program() {
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-xs"
-                                onClick={() => {
-                                  if (index < programEntries.length - 1) {
-                                    const nextEntry = programEntries[index + 1]
-                                    updateProgramEntry({ id: entry.id, position: nextEntry.position })
-                                    updateProgramEntry({ id: nextEntry.id, position: entry.position })
-                                    loadEntries(selectedProgram.id)
-                                  }
-                                }}
+                                onClick={() => moveEntry(index, 1)}
                                 disabled={index === programEntries.length - 1}
                                 title="Descendre"
                               >

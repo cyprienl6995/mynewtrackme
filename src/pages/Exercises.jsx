@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Dumbbell,
   Search,
@@ -14,16 +14,16 @@ import {
   Repeat,
   AlertTriangle,
   CheckCircle,
-  Loader2,
 } from 'lucide-react'
 import {
-  fetchExercises,
-  searchExercises,
+  fetchExercisesPage,
+  searchExercisesPage,
   createExercise,
   updateExercise,
   deleteExercise,
 } from '../services/exerciseService.js'
 import { validateExercise, MUSCLE_GROUPS } from '../lib/validation.js'
+import { ExerciseGridSkeleton } from '../components/Skeletons.jsx'
 
 
 /**
@@ -48,9 +48,13 @@ const UI = {
 export default function Exercises() {
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [saveError, setSaveError] = useState(null)
   const [saveSuccess, setSaveSuccess] = useState(null)
+  const requestIdRef = useRef(0)
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false)
@@ -84,25 +88,37 @@ export default function Exercises() {
   // Scroll to top button
   const [showScrollTop, setShowScrollTop] = useState(false)
 
-  // Charger les exercices
-  const loadExercises = useCallback(async () => {
-    setLoading(true)
-    setSaveError(null)
+  // Charger les exercices (page 0, ou page suivante en ajout)
+  const loadExercises = useCallback(async ({ append = false, pageIndex = 0 } = {}) => {
+    const requestId = ++requestIdRef.current
+    if (append) setLoadingMore(true)
+    else {
+      setLoading(true)
+      setSaveError(null)
+    }
 
     let result
     if (searchTerm) {
-      result = await searchExercises(searchTerm)
+      result = await searchExercisesPage(searchTerm, { page: pageIndex })
     } else {
-      result = await fetchExercises()
+      result = await fetchExercisesPage({ page: pageIndex })
     }
+
+    // Une recherche plus récente a pris le dessus : on ignore cette réponse.
+    if (requestId !== requestIdRef.current) return
 
     if (result.error) {
       console.error('[Exercises] Erreur de chargement:', result.error.message)
       setSaveError(UI.messages.errorLoad)
     } else {
-      setExercises(result.data || [])
+      const rows = result.data || []
+      setExercises((prev) => (append ? [...prev, ...rows] : rows))
+      setPage(pageIndex)
+      setHasMore(Boolean(result.hasMore))
     }
-    setLoading(false)
+
+    if (append) setLoadingMore(false)
+    else setLoading(false)
   }, [searchTerm])
 
   useEffect(() => {
@@ -126,6 +142,10 @@ export default function Exercises() {
 
   const handleSearch = (term) => {
     setSearchTerm(term)
+  }
+
+  const handleLoadMore = () => {
+    loadExercises({ append: true, pageIndex: page + 1 })
   }
 
   // ---- Création ----
@@ -305,12 +325,7 @@ export default function Exercises() {
       )}
 
       {/* État de chargement */}
-      {loading && (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-          <p className="text-neutral-content">Chargement des exercices…</p>
-        </div>
-      )}
+      {loading && <ExerciseGridSkeleton />}
 
       {/* Grille d'exercices ou état vide */}
       {!loading && (
@@ -336,7 +351,7 @@ export default function Exercises() {
               {exercises.map((exercice) => (
                 <div
                   key={exercice.id}
-                  className="card bg-base-100 shadow-sm border border-base-content/10 hover:shadow-lg transition-all hover:-translate-y-1"
+                  className="card perf-list-item bg-base-100 shadow-sm border border-base-content/10 hover:shadow-lg transition-all hover:-translate-y-1"
                 >
                   <div className="card-body p-5">
                     {/* Header de la carte */}
@@ -417,6 +432,18 @@ export default function Exercises() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+          {hasMore && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? 'Chargement…' : 'Charger plus'}
+              </button>
             </div>
           )}
         </>

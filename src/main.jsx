@@ -23,6 +23,20 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+import { onLCP, onINP, onCLS } from 'web-vitals'
+
+onLCP((metric) => {
+  console.log('LCP:', metric.value)
+})
+
+onINP((metric) => {
+  console.log('INP:', metric.value)
+})
+
+onCLS((metric) => {
+  console.log('CLS:', metric.value)
+})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Dumbbell, BookOpen, Loader2, AlertTriangle, ChevronUp, Activity } from 'lucide-react'
+import { Dumbbell, BookOpen, AlertTriangle, ChevronUp, Activity } from 'lucide-react'
 import { fetchPrograms } from '../services/programService.js'
 import { fetchSessions, launchSession, fetchAllSessionEntries } from '../services/sessionService.js'
 import { fetchExercises } from '../services/exerciseService.js'
 import MonthlyIntensityChart from '../components/MonthlyIntensityChart.jsx'
+import { HomeSkeleton } from '../components/Skeletons.jsx'
 
 export default function Home() {
   const navigate = useNavigate()
@@ -189,12 +190,7 @@ export default function Home() {
   const fmtDec = (n) => (n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-        <p>Chargement…</p>
-      </div>
-    )
+    return <HomeSkeleton />
   }
 
   return (

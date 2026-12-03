@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TrackMe">
+  <title>TrackMe</title>
+  <defs>
+    <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="0.55" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <radialGradient id="logo-shine" cx="0.28" cy="0.18" r="0.95">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#logo-bg)"/>
+  <rect width="512" height="512" fill="url(#logo-shine)"/>
+
+  <g fill="#ffffff" transform="translate(256 256) scale(0.9) translate(-256 -256)">
+    <rect x="106" y="206" width="28" height="100" rx="14"/>
+    <rect x="146" y="186" width="28" height="140" rx="14"/>
+    <rect x="174" y="248" width="164" height="16" rx="8"/>
+    <rect x="338" y="186" width="28" height="140" rx="14"/>
+    <rect x="378" y="206" width="28" height="100" rx="14"/>
+  </g>
+</svg>

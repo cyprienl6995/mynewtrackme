@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx'
 import Layout from './components/Layout.jsx'
+import { AppSkeleton } from './components/Skeletons.jsx'
 
 const Home = lazy(() => import('./pages/Home.jsx'))
 const Exercises = lazy(() => import('./pages/Exercises.jsx'))
@@ -15,11 +16,7 @@ const Login = lazy(() => import('./pages/Login.jsx'))
 function ProtectedRoutes() {
   const { isAuthenticated, loading } = useAuth()
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <span className="loading loading-spinner loading-lg" />
-      </div>
-    )
+    return <AppSkeleton />
   }
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return <Layout />
@@ -45,11 +42,7 @@ function AppRoutes() {
 }
 
 function PageFallback() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <span className="loading loading-spinner loading-lg" />
-    </div>
-  )
+  return <AppSkeleton />
 }
 
 export default function App() {

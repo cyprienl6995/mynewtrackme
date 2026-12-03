@@ -3,10 +3,15 @@
 // les données utilisateur ni les informations d'authentification
 // (l'application ne fonctionne pas hors ligne).
 
-const CACHE_NAME = 'trackme-static-v3';
+const CACHE_NAME = 'trackme-static-v4';
 const STATIC_ASSETS = [
   '/favicon.svg',
-  '/icons.svg',
+  '/logo.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable-512.png',
+  '/apple-touch-icon.png',
+  '/manifest.json',
 ];
 
 // Installation : mise en cache des ressources statiques uniquement

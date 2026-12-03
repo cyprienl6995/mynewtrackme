@@ -1,6 +1,14 @@
 import { supabase } from './supabaseClient.js'
 import { getCachedUserId } from './auth.js'
 
+// Colonnes réellement utilisées par l'interface (évite SELECT *)
+const PROGRAM_COLUMNS = 'id, created_at, name, description, archive'
+const PROGRAM_ENTRY_COLUMNS = 'id, programme_id, exercice_id, series, poids, repetitions, position, category'
+const PROGRAMS_PAGE_SIZE = 10
+
+// Cache ciblé par programme : évite de recharger toutes les entrées à chaque écran.
+const _programEntriesByProgram = new Map()
+
 /**
  * Récupère l'identifiant utilisateur (text) depuis la session Supabase authentifiée.
  * Les politiques RLS comparent (auth.uid())::text = user_id.
@@ -40,7 +48,7 @@ export async function fetchPrograms(includeArchived = false) {
 
   let query = supabase
     .from('programs')
-    .select('*')
+    .select(PROGRAM_COLUMNS)
     .order('created_at', { ascending: false })
 
   if (!includeArchived) {
@@ -56,6 +64,33 @@ export async function fetchPrograms(includeArchived = false) {
   _programsCache[key] = data || []
   _programsCacheAt[key] = now
   return { data: _programsCache[key], error: null }
+}
+
+/**
+ * Liste paginée des programmes (écran Historique).
+ * On demande une ligne de plus que la page pour savoir s'il en reste.
+ */
+export async function fetchProgramsPage({ page = 0, pageSize = PROGRAMS_PAGE_SIZE, includeArchived = true } = {}) {
+  const from = page * pageSize
+  const to = from + pageSize // inclusif : pageSize + 1 lignes
+
+  let query = supabase
+    .from('programs')
+    .select(PROGRAM_COLUMNS)
+    .order('created_at', { ascending: false })
+
+  if (!includeArchived) {
+    query = query.eq('archive', false)
+  }
+
+  const { data, error } = await query.range(from, to)
+
+  if (error) {
+    return { data: null, hasMore: false, error }
+  }
+
+  const rows = data || []
+  return { data: rows.slice(0, pageSize), hasMore: rows.length > pageSize, error: null }
 }
 
 /**
@@ -75,7 +110,7 @@ export async function createProgram({ name, description }) {
       description: description || null,
       archive: false,
     })
-    .select()
+    .select(PROGRAM_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -103,7 +138,7 @@ export async function updateProgram({ id, name, description, archive }) {
     .from('programs')
     .update(updateData)
     .eq('id', id)
-    .select()
+    .select(PROGRAM_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -132,16 +167,22 @@ export async function archiveProgram({ id, archive }) {
  * Récupère les entrées d'un programme.
  */
 export async function fetchProgramEntries(programmeId) {
+  const now = Date.now()
+  const cached = _programEntriesByProgram.get(programmeId)
+  if (cached && now - cached.at < CACHE_TTL) {
+    return { data: cached.data, error: null }
+  }
+
   const { data, error } = await supabase
     .from('programmes_join_exercices')
-    .select('*')
+    .select(PROGRAM_ENTRY_COLUMNS)
     .eq('programme_id', programmeId)
     .order('position', { ascending: true })
 
   if (error) {
     return { data: null, error }
   }
-
+  _programEntriesByProgram.set(programmeId, { data: data || [], at: now })
   return { data: data || [], error: null }
 }
 
@@ -174,7 +215,7 @@ export async function addProgramEntry({
       position: position || null,
       category: category || null,
     })
-    .select()
+    .select(PROGRAM_ENTRY_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -199,7 +240,7 @@ export async function updateProgramEntry({ id, series, poids, repetitions, posit
     .from('programmes_join_exercices')
     .update(updateData)
     .eq('id', id)
-    .select()
+    .select(PROGRAM_ENTRY_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -280,6 +321,7 @@ let _programEntriesCacheAt = 0
 export function invalidateProgramEntriesCache() {
   _programEntriesCache = null
   _programEntriesCacheAt = 0
+  _programEntriesByProgram.clear()
 }
 
 export async function fetchAllProgramEntries() {
@@ -290,7 +332,7 @@ export async function fetchAllProgramEntries() {
 
   const { data, error } = await supabase
     .from('programmes_join_exercices')
-    .select('*')
+    .select(PROGRAM_ENTRY_COLUMNS)
 
   if (error) {
     return { data: null, error }

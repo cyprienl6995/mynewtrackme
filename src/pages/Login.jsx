@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { signIn, getSession, onAuthStateChange } from '../services/auth.js'
+import { LoginSkeleton } from '../components/Skeletons.jsx'
 
 const FORM_CONFIG = {
   title: 'Connexion',
@@ -84,7 +85,8 @@ function LoginForm({ onLoginSuccess }) {
     <section className="card w-full max-w-md shadow-xl bg-base-100 border border-base-content/10">
       <div className="card-body px-8 py-10">
         <div className="mb-8 text-center">
-          <h2 className="card-title text-2xl font-bold">{FORM_CONFIG.title}</h2>
+          <img src="/logo.svg" alt="TrackMe" className="mx-auto mb-4 h-16 w-16" />
+          <h2 className="card-title justify-center text-2xl font-bold">{FORM_CONFIG.title}</h2>
           <p className="text-sm text-base-content/70 mt-2">
             {FORM_CONFIG.subtitle}
           </p>
@@ -214,14 +216,7 @@ export function LoginPage() {
   }, [onLoginSuccess])
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-base-content/5">
-        <div className="text-center">
-          <span className="loading loading-spinner loading-lg" />
-          <p className="mt-2 text-base-content">Chargement…</p>
-        </div>
-      </div>
-    )
+    return <LoginSkeleton />
   }
 
   if (session) {

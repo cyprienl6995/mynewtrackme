@@ -8,7 +8,6 @@ import {
   CheckCircle,
   AlertTriangle,
   Trash2,
-  Loader2,
   Calendar,
   StickyNote,
   Layers,
@@ -21,7 +20,7 @@ import {
 import {
   fetchSession,
   updateSession,
-  fetchAllSessionEntries,
+  fetchSessionEntries,
   updateSessionEntry,
   removeSessionEntry,
   addSessionEntry,
@@ -33,6 +32,7 @@ import { CATEGORIES, getCategoryBadgeClass } from '../lib/categories.js'
 import { fetchExercises } from '../services/exerciseService.js'
 import SessionEntryRow from '../components/SessionEntryRow.jsx'
 import SessionExerciseAdder from '../components/SessionExerciseAdder.jsx'
+import { SessionSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
 export default function Session() {
   const { id } = useParams()
@@ -60,11 +60,10 @@ export default function Session() {
 
   const loadEntries = useCallback(async (sid) => {
     setEntriesLoading(true)
-    const result = await fetchAllSessionEntries()
+    const result = await fetchSessionEntries(sid)
     if (result.error) setSaveError('Erreur lors du chargement des entrées.')
     else {
       const entries = (result.data || [])
-        .filter((e) => e.session_id === Number(sid))
         .sort((a, b) => (a.position || 0) - (b.position || 0))
       setEntries(entries)
     }
@@ -99,42 +98,86 @@ export default function Session() {
 
   const handleUpdateEntry = async (data) => {
     setSaveError(null)
+    setSaveSuccess('Entrée mise à jour.')
+    const previous = entries
+    setEntries((prev) => prev.map((e) => (e.id === data.id ? { ...e, ...data } : e)))
+
     const result = await updateSessionEntry(data)
-    if (result.error) setSaveError(result.error.message || 'Erreur lors de la mise à jour.')
-    else {
-      setSaveSuccess('Entrée mise à jour.')
-      loadEntries(sessionId)
+    if (result.error) {
+      setEntries(previous)
+      setSaveSuccess(null)
+      setSaveError(result.error.message || 'Erreur lors de la mise à jour.')
     }
   }
 
   const handleRemoveEntry = async (entry) => {
     setSaveError(null)
+    setSaveSuccess('Entrée retirée de la séance.')
+    const previous = entries
+    setEntries((prev) => prev.filter((e) => e.id !== entry.id))
+
     const result = await removeSessionEntry({ id: entry.id })
-    if (result.error) setSaveError(result.error.message || 'Erreur lors de la suppression.')
-    else {
-      setSaveSuccess('Entrée retirée de la séance.')
-      loadEntries(sessionId)
+    if (result.error) {
+      setEntries(previous)
+      setSaveSuccess(null)
+      setSaveError(result.error.message || 'Erreur lors de la suppression.')
     }
   }
 
   const handleMoveUp = async (entry, index) => {
     if (index === 0) return
-    const prev = entries[index - 1]
-    await updateSessionEntry({ id: entry.id, position: prev.position })
-    await updateSessionEntry({ id: prev.id, position: entry.position })
-    loadEntries(sessionId)
+    const previous = entries
+    const target = entries[index - 1]
+    const next = [...entries]
+    next[index - 1] = { ...entry, position: target.position }
+    next[index] = { ...target, position: entry.position }
+    setEntries(next)
+
+    const [a, b] = await Promise.all([
+      updateSessionEntry({ id: entry.id, position: target.position }),
+      updateSessionEntry({ id: target.id, position: entry.position }),
+    ])
+    if (a.error || b.error) {
+      setEntries(previous)
+      setSaveError('Erreur lors du réordonnancement.')
+    }
   }
 
   const handleMoveDown = async (entry, index) => {
     if (index === entries.length - 1) return
-    const next = entries[index + 1]
-    await updateSessionEntry({ id: entry.id, position: next.position })
-    await updateSessionEntry({ id: next.id, position: entry.position })
-    loadEntries(sessionId)
+    const previous = entries
+    const target = entries[index + 1]
+    const next = [...entries]
+    next[index + 1] = { ...entry, position: target.position }
+    next[index] = { ...target, position: entry.position }
+    setEntries(next)
+
+    const [a, b] = await Promise.all([
+      updateSessionEntry({ id: entry.id, position: target.position }),
+      updateSessionEntry({ id: target.id, position: entry.position }),
+    ])
+    if (a.error || b.error) {
+      setEntries(previous)
+      setSaveError('Erreur lors du réordonnancement.')
+    }
   }
 
   const handleAddExercise = async (exercice) => {
     setSaveError(null)
+    const tempId = `temp-${Date.now()}`
+    const optimistic = {
+      id: tempId,
+      session_id: sessionId,
+      exercice_id: exercice.id,
+      series: exercice.series ?? null,
+      poids: exercice.poids ?? null,
+      repetitions: exercice.repetitions ?? null,
+      position: entries.length + 1,
+      category: null,
+    }
+    setEntries((prev) => [...prev, optimistic])
+    setShowAdder(false)
+
     const result = await addSessionEntry({
       sessionId,
       exerciceId: exercice.id,
@@ -144,11 +187,13 @@ export default function Session() {
       position: entries.length + 1,
       category: null,
     })
-    if (result.error) setSaveError(result.error.message || 'Erreur lors de l\'ajout.')
-    else {
+
+    if (result.error) {
+      setEntries((prev) => prev.filter((e) => e.id !== tempId))
+      setSaveError(result.error.message || 'Erreur lors de l\'ajout.')
+    } else {
+      setEntries((prev) => prev.map((e) => (e.id === tempId ? result.data : e)))
       setSaveSuccess('Exercice ajouté à la séance.')
-      setShowAdder(false)
-      loadEntries(sessionId)
     }
   }
 
@@ -191,12 +236,7 @@ export default function Session() {
   }
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-        <p>Chargement de la séance…</p>
-      </div>
-    )
+    return <SessionSkeleton />
   }
 
   if (!session) {
@@ -350,10 +390,7 @@ export default function Session() {
           )}
 
           {entriesLoading ? (
-            <div className="flex flex-col items-center justify-center py-10">
-              <Loader2 className="w-8 h-8 animate-spin text-primary mb-2" />
-              <p className="text-sm">Chargement des entrées…</p>
-            </div>
+            <EntryRowsSkeleton rows={4} />
           ) : entries.length === 0 ? (
             <div className="text-center py-10">
               <Dumbbell className="mx-auto mb-3 text-primary/30" size={64} />

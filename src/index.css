@@ -2,3 +2,14 @@
 @plugin "daisyui" {
   themes: corporate --default, halloween --prefersdark;
 }
+
+/*
+ * Virtualisation légère des longues listes.
+ * Le navigateur saute la mise en page et le rendu des éléments hors écran,
+ * puis réutilise leur taille réelle une fois qu'ils ont été affichés.
+ */
+.perf-list-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 120px;
+  contain-intrinsic-size: auto 120px;
+}

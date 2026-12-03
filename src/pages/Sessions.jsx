@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, Dumbbell, ArrowLeft, Loader2, AlertTriangle, CheckCircle } from 'lucide-react'
-import { fetchSessions } from '../services/sessionService.js'
+import { Calendar, Dumbbell, ArrowLeft, AlertTriangle, CheckCircle } from 'lucide-react'
+import { fetchSessionsPage } from '../services/sessionService.js'
+import { SessionsSkeleton } from '../components/Skeletons.jsx'
 
 export default function Sessions() {
   const navigate = useNavigate()
@@ -9,15 +10,29 @@ export default function Sessions() {
   const onBack = () => navigate('/')
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    const result = await fetchSessions()
+  const load = useCallback(async ({ append = false, pageIndex = 0 } = {}) => {
+    if (append) setLoadingMore(true)
+    else {
+      setLoading(true)
+      setError(null)
+    }
+
+    const result = await fetchSessionsPage({ page: pageIndex })
     if (result.error) setError('Erreur lors du chargement des séances.')
-    else setSessions(result.data || [])
-    setLoading(false)
+    else {
+      const rows = result.data || []
+      setSessions((prev) => (append ? [...prev, ...rows] : rows))
+      setPage(pageIndex)
+      setHasMore(Boolean(result.hasMore))
+    }
+
+    if (append) setLoadingMore(false)
+    else setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -44,10 +59,7 @@ export default function Sessions() {
       )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-          <p>Chargement…</p>
-        </div>
+        <SessionsSkeleton />
       ) : sessions.length === 0 ? (
         <div className="card bg-base-100 text-center py-20 shadow-sm border border-base-content/10">
           <div className="card-body">
@@ -62,7 +74,7 @@ export default function Sessions() {
             <button
               key={s.id}
               type="button"
-              className="card bg-base-100 shadow-sm border border-base-content/10 hover:shadow-md transition-shadow w-full text-left"
+              className="card perf-list-item bg-base-100 shadow-sm border border-base-content/10 hover:shadow-md transition-shadow w-full text-left"
               onClick={() => onOpenSession(s.id)}
             >
               <div className="card-body p-4 flex flex-row items-center justify-between">
@@ -77,6 +89,18 @@ export default function Sessions() {
               </div>
             </button>
           ))}
+          {hasMore && (
+            <div className="flex justify-center pt-3">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => load({ append: true, pageIndex: page + 1 })}
+                disabled={loadingMore}
+              >
+                {loadingMore ? 'Chargement…' : 'Charger plus'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

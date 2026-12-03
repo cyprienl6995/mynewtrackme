@@ -12,6 +12,10 @@ import { getCachedUserId } from './auth.js'
  * Le filtrage par user_id est appliqué, mais c'est la politique RLS
  * ((auth.uid())::text = user_id) qui fait foi au niveau de la base de données.
  */
+// Colonnes réellement utilisées par l'interface (évite SELECT *)
+const EXERCISE_COLUMNS = 'id, created_at, name, description, muscle_group, repetitions, series, poids'
+const EXERCISES_PAGE_SIZE = 24
+
 // Cache mémoire court terme pour limiter les appels Supabase
 let _exercisesCache = null
 let _exercisesCacheAt = 0
@@ -35,7 +39,7 @@ export async function fetchExercises() {
 
   const { data, error } = await supabase
     .from('exercices')
-    .select('*')
+    .select(EXERCISE_COLUMNS)
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -45,6 +49,33 @@ export async function fetchExercises() {
   _exercisesCache = data || []
   _exercisesCacheAt = now
   return { data: _exercisesCache, error: null }
+}
+
+/**
+ * Liste paginée des exercices (écran Bibliothèque).
+ * On demande une ligne de plus que la page pour savoir s'il en reste.
+ */
+export async function fetchExercisesPage({ page = 0, pageSize = EXERCISES_PAGE_SIZE } = {}) {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, hasMore: false, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const from = page * pageSize
+  const to = from + pageSize // inclusif : pageSize + 1 lignes
+
+  const { data, error } = await supabase
+    .from('exercices')
+    .select(EXERCISE_COLUMNS)
+    .order('created_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    return { data: null, hasMore: false, error }
+  }
+
+  const rows = data || []
+  return { data: rows.slice(0, pageSize), hasMore: rows.length > pageSize, error: null }
 }
 
 /**
@@ -60,7 +91,7 @@ export async function searchExercises(searchTerm) {
 
   const { data, error } = await supabase
     .from('exercices')
-    .select('*')
+    .select(EXERCISE_COLUMNS)
     .ilike('name', `%${searchTerm}%`)
     .order('created_at', { ascending: false })
 
@@ -69,6 +100,33 @@ export async function searchExercises(searchTerm) {
   }
 
   return { data: data || [], error: null }
+}
+
+/**
+ * Recherche paginée des exercices (écran Bibliothèque).
+ */
+export async function searchExercisesPage(searchTerm, { page = 0, pageSize = EXERCISES_PAGE_SIZE } = {}) {
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, hasMore: false, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const from = page * pageSize
+  const to = from + pageSize // inclusif : pageSize + 1 lignes
+
+  const { data, error } = await supabase
+    .from('exercices')
+    .select(EXERCISE_COLUMNS)
+    .ilike('name', `%${searchTerm}%`)
+    .order('created_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    return { data: null, hasMore: false, error }
+  }
+
+  const rows = data || []
+  return { data: rows.slice(0, pageSize), hasMore: rows.length > pageSize, error: null }
 }
 
 /**
@@ -92,7 +150,7 @@ export async function createExercise({ name, description, muscle_group, repetiti
       series,
       poids,
     })
-    .select()
+    .select(EXERCISE_COLUMNS)
 
   if (error) {
     return { data: null, error }
@@ -125,7 +183,7 @@ export async function updateExercise({ id, name, description, muscle_group, repe
     })
     .eq('id', id)
     .eq('user_id', userId)
-    .select()
+    .select(EXERCISE_COLUMNS)
 
   if (error) {
     return { data: null, error }

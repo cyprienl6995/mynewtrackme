@@ -40,8 +40,14 @@ export default function Layout() {
       {/* Navbar (desktop) */}
       <nav className="navbar bg-base-200 shadow-md px-4 py-3">
         <div className="navbar-start">
-          <button type="button" className="label text-xl font-bold text-primary cursor-pointer" onClick={() => navigate('/')}>
-            TrackMe
+          <button
+            type="button"
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => navigate('/')}
+            aria-label="Accueil TrackMe"
+          >
+            <img src="/logo.svg" alt="" className="h-8 w-8" />
+            <span className="text-xl font-bold text-primary">TrackMe</span>
           </button>
         </div>
         <div className="navbar-center hidden lg:flex gap-1">

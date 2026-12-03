@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, BookOpen, ClipboardList, Loader2, AlertTriangle, ArrowLeft, ChevronUp } from 'lucide-react'
-import { fetchPrograms } from '../services/programService.js'
-import { fetchSessions } from '../services/sessionService.js'
+import { Calendar, BookOpen, ClipboardList, AlertTriangle, ArrowLeft, ChevronUp } from 'lucide-react'
+import { fetchProgramsPage } from '../services/programService.js'
+import { fetchSessionsPage } from '../services/sessionService.js'
+import { HistorySkeleton } from '../components/Skeletons.jsx'
 
 export default function History() {
   const navigate = useNavigate()
@@ -11,21 +12,58 @@ export default function History() {
   const onBack = () => navigate('/')
   const [programs, setPrograms] = useState([])
   const [sessions, setSessions] = useState([])
+  const [programsPage, setProgramsPage] = useState(0)
+  const [sessionsPage, setSessionsPage] = useState(0)
+  const [programsHasMore, setProgramsHasMore] = useState(false)
+  const [sessionsHasMore, setSessionsHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loadingMorePrograms, setLoadingMorePrograms] = useState(false)
+  const [loadingMoreSessions, setLoadingMoreSessions] = useState(false)
   const [error, setError] = useState(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
-    const [pRes, sRes] = await Promise.all([fetchPrograms(true), fetchSessions()])
+    const [pRes, sRes] = await Promise.all([
+      fetchProgramsPage({ page: 0, includeArchived: true }),
+      fetchSessionsPage({ page: 0 }),
+    ])
     if (pRes.error || sRes.error) setError('Erreur lors du chargement de l\'historique.')
     else {
       setPrograms(pRes.data || [])
       setSessions(sRes.data || [])
+      setProgramsPage(0)
+      setSessionsPage(0)
+      setProgramsHasMore(Boolean(pRes.hasMore))
+      setSessionsHasMore(Boolean(sRes.hasMore))
     }
     setLoading(false)
   }, [])
+
+  const loadMorePrograms = async () => {
+    setLoadingMorePrograms(true)
+    const nextPage = programsPage + 1
+    const result = await fetchProgramsPage({ page: nextPage, includeArchived: true })
+    if (!result.error) {
+      setPrograms((prev) => [...prev, ...(result.data || [])])
+      setProgramsPage(nextPage)
+      setProgramsHasMore(Boolean(result.hasMore))
+    }
+    setLoadingMorePrograms(false)
+  }
+
+  const loadMoreSessions = async () => {
+    setLoadingMoreSessions(true)
+    const nextPage = sessionsPage + 1
+    const result = await fetchSessionsPage({ page: nextPage })
+    if (!result.error) {
+      setSessions((prev) => [...prev, ...(result.data || [])])
+      setSessionsPage(nextPage)
+      setSessionsHasMore(Boolean(result.hasMore))
+    }
+    setLoadingMoreSessions(false)
+  }
 
   useEffect(() => {
     const run = async () => { await load() }
@@ -59,10 +97,7 @@ export default function History() {
       )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-          <p>Chargement…</p>
-        </div>
+        <HistorySkeleton />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Programmes */}
@@ -81,7 +116,7 @@ export default function History() {
                     <button
                       key={p.id}
                       type="button"
-                      className="btn btn-ghost btn-sm w-full justify-start gap-2"
+                      className="btn perf-list-item btn-ghost btn-sm w-full justify-start gap-2"
                       onClick={() => onOpenProgram?.(p.id)}
                     >
                       <BookOpen className="w-4 h-4 text-primary" />
@@ -89,6 +124,16 @@ export default function History() {
                       {p.archive && <span className="badge badge-warning badge-xs ml-auto">Archivé</span>}
                     </button>
                   ))}
+                  {programsHasMore && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm w-full"
+                      onClick={loadMorePrograms}
+                      disabled={loadingMorePrograms}
+                    >
+                      {loadingMorePrograms ? 'Chargement…' : 'Charger plus'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -110,7 +155,7 @@ export default function History() {
                     <button
                       key={s.id}
                       type="button"
-                      className="btn btn-ghost btn-sm w-full justify-start gap-2"
+                      className="btn perf-list-item btn-ghost btn-sm w-full justify-start gap-2"
                       onClick={() => onOpenSession?.(s.id)}
                     >
                       <Calendar className="w-4 h-4 text-primary" />
@@ -120,6 +165,16 @@ export default function History() {
                       </span>
                     </button>
                   ))}
+                  {sessionsHasMore && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm w-full"
+                      onClick={loadMoreSessions}
+                      disabled={loadingMoreSessions}
+                    >
+                      {loadingMoreSessions ? 'Chargement…' : 'Charger plus'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
