@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus,
   Minus,
-  FolderPlus,
   Archive,
   Edit,
   X,
@@ -39,6 +38,7 @@ import { CATEGORIES } from '../lib/categories.js'
 import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
 import ProgramActionsBar from '../components/ProgramActionsBar.jsx'
 import ProgramEntriesTable from '../components/ProgramEntriesTable.jsx'
+import ProgramFormModal from '../components/ProgramFormModal.jsx'
 import { isBackdropClick } from '../lib/modal.js'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { ProgramSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
@@ -739,130 +739,24 @@ export default function Program() {
       )}
 
       {/* Modal : Créer un programme */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Nouveau programme"
+      <ProgramFormModal
         open={showCreateModal}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowCreateModal(false)
-        }}
-      >
-        <div className="modal-box max-w-md">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <FolderPlus className="w-5 h-5 text-primary" />
-            Nouveau programme
-          </h3>
-          <form className="space-y-4">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Nom du programme</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Ex. Programme Force"
-                value={createForm.name}
-                onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                className="input input-bordered w-full"
-                required
-              />
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Description</span>
-              </label>
-              <textarea
-                placeholder="Description du programme…"
-                value={createForm.description}
-                onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
-                className="textarea textarea-bordered w-full"
-                rows={3}
-              />
-            </div>
-          </form>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowCreateModal(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleCreateSubmit}
-            >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Créer
-            </button>
-          </div>
-        </div>
-      </div>
+        mode="create"
+        form={createForm}
+        onChange={(field, value) => setCreateForm({ ...createForm, [field]: value })}
+        onSubmit={handleCreateSubmit}
+        onClose={() => setShowCreateModal(false)}
+      />
 
       {/* Modal : Modifier un programme */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Modifier le programme"
+      <ProgramFormModal
         open={showEditModal}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowEditModal(false)
-        }}
-      >
-        <div className="modal-box max-w-md">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Edit className="w-5 h-5 text-primary" />
-            Modifier le programme
-          </h3>
-          <form className="space-y-4">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Nom du programme</span>
-              </label>
-              <input
-                type="text"
-                value={programForm.name}
-                onChange={(e) => handleEditInput('name', e.target.value)}
-                className="input input-bordered w-full"
-                required
-              />
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Description</span>
-              </label>
-              <textarea
-                value={programForm.description}
-                onChange={(e) => handleEditInput('description', e.target.value)}
-                className="textarea textarea-bordered w-full"
-                rows={3}
-              />
-            </div>
-          </form>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowEditModal(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleUpdateSubmit}
-            >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Enregistrer
-            </button>
-          </div>
-        </div>
-      </div>
+        mode="edit"
+        form={programForm}
+        onChange={handleEditInput}
+        onSubmit={handleUpdateSubmit}
+        onClose={() => setShowEditModal(false)}
+      />
 
       {/* Modal : Ajouter un exercice au programme */}
       <div
