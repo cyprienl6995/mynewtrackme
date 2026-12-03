@@ -40,6 +40,7 @@ import { fetchExercises } from '../services/exerciseService.js'
 import { CATEGORIES, getCategoryDisplay, getCategoryBadgeClass } from '../lib/categories.js'
 import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
 import { isBackdropClick } from '../lib/modal.js'
+import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { ProgramSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
 
@@ -122,6 +123,18 @@ export default function Program() {
     totalRepetitions: 0,
     totalWeight: 0,
   })
+
+  // Fermeture des modales par la touche Échap (accessibilité)
+  useEscapeKey(
+    showCreateModal || showEditModal || showAddExerciseModal || showEditEntryModal || showArchiveConfirm,
+    () => {
+      setShowCreateModal(false)
+      setShowEditModal(false)
+      setShowAddExerciseModal(false)
+      setShowEditEntryModal(false)
+      setShowArchiveConfirm(false)
+    },
+  )
 
   // Charger les exercices de bibliothèque
   const loadExercises = useCallback(async () => {
@@ -838,6 +851,9 @@ export default function Program() {
       {/* Modal : Créer un programme */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Nouveau programme"
         open={showCreateModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowCreateModal(false)
@@ -899,6 +915,9 @@ export default function Program() {
       {/* Modal : Modifier un programme */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Modifier le programme"
         open={showEditModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowEditModal(false)
@@ -958,6 +977,9 @@ export default function Program() {
       {/* Modal : Ajouter un exercice au programme */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ajouter un exercice"
         open={showAddExerciseModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowAddExerciseModal(false)
@@ -988,6 +1010,9 @@ export default function Program() {
       {/* Modal : Confirmer archivage */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Confirmer l'archivage"
         open={showArchiveConfirm}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowArchiveConfirm(false)
@@ -1025,6 +1050,9 @@ export default function Program() {
       {/* Modal : Modifier une entrée */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Modifier l'entrée"
         open={showEditEntryModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowEditEntryModal(false)

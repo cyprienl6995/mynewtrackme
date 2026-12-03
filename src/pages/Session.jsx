@@ -33,6 +33,7 @@ import { fetchExercises } from '../services/exerciseService.js'
 import SessionEntryRow from '../components/SessionEntryRow.jsx'
 import SessionExerciseAdder from '../components/SessionExerciseAdder.jsx'
 import { isBackdropClick } from '../lib/modal.js'
+import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { SessionSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
 export default function Session() {
@@ -53,6 +54,9 @@ export default function Session() {
   const [showTransformModal, setShowTransformModal] = useState(false)
   const [transformName, setTransformName] = useState('')
   const [transforming, setTransforming] = useState(false)
+
+  // Fermeture de la modale par la touche Échap (accessibilité)
+  useEscapeKey(showTransformModal, () => setShowTransformModal(false))
 
   const loadExercises = useCallback(async () => {
     const result = await fetchExercises()
@@ -436,6 +440,9 @@ export default function Session() {
       {/* Modal : Transformer en programme */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Transformer en programme"
         open={showTransformModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowTransformModal(false)

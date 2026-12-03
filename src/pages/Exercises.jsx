@@ -24,6 +24,7 @@ import {
 } from '../services/exerciseService.js'
 import { validateExercise, MUSCLE_GROUPS } from '../lib/validation.js'
 import { isBackdropClick } from '../lib/modal.js'
+import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { ExerciseGridSkeleton } from '../components/Skeletons.jsx'
 
 
@@ -88,6 +89,13 @@ export default function Exercises() {
 
   // Scroll to top button
   const [showScrollTop, setShowScrollTop] = useState(false)
+
+  // Fermeture des modales par la touche Échap (accessibilité)
+  useEscapeKey(showCreateModal || showEditModal || showDeleteConfirm, () => {
+    setShowCreateModal(false)
+    setShowEditModal(false)
+    setShowDeleteConfirm(false)
+  })
 
   // Charger les exercices (page 0, ou page suivante en ajout)
   const loadExercises = useCallback(async ({ append = false, pageIndex = 0 } = {}) => {
@@ -453,6 +461,9 @@ export default function Exercises() {
       {/* Modal : Créer un exercice */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Nouvel exercice"
         open={showCreateModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowCreateModal(false)
@@ -635,6 +646,9 @@ export default function Exercises() {
       {/* Modal : Modifier un exercice */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Modifier l'exercice"
         open={showEditModal}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowEditModal(false)
@@ -815,6 +829,9 @@ export default function Exercises() {
       {/* Modal : Confirmer suppression */}
       <div
         className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Confirmer la suppression"
         open={showDeleteConfirm}
         onClick={(e) => {
           if (isBackdropClick(e)) setShowDeleteConfirm(false)
