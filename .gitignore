@@ -1,4 +1,9 @@
-# Logs
+# -----------------------------------------------------------
+# .gitignore — Projet TrackMe (React + Vite + Supabase + Firebase)
+# À placer à la racine du dossier trackme/
+# -----------------------------------------------------------
+
+# --- Logs ---
 logs
 *.log
 npm-debug.log*
@@ -7,12 +12,27 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# --- Répertoires générés / dépendances ---
 node_modules
 dist
 dist-ssr
+build
+coverage
 *.local
 
-# Editor directories and files
+# --- Fichiers d'environnement et secrets (NE JAMAIS committer) ---
+.env
+.env.*
+!.env.example
+.env.development
+.env.production
+.env.test
+# Firebase config secrète (si présente)
+src/services/Firebase-config.js
+firebase-token.json
+.service-account.json
+
+# --- IDE et éditeurs ---
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -23,15 +43,18 @@ dist-ssr
 *.sln
 *.sw?
 
-# Firebase config (secrets)
-src/services/Firebase-config.js
-.env
-.env.*
-!.env.example
+# --- OS ---
+Thumbs.db
+ehthumbs.db
 
+# --- Cache et scans générés (rétro-doc, etc.) ---
 docs/retro/.scan
 
+# --- Outils et configurations tierces (non commitées) ---
 .continue
 .firebase
 .opencode
 app-design
+
+# --- Verrous de dépendances (optionnel : committer package-lock.json selon la politique de l'équipe) ---
+# package-lock.json

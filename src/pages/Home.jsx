@@ -302,6 +302,7 @@ export default function Home() {
           <ChevronUp className="w-5 h-5" />
         </button>
       )}
+      <div>Version 26.12.03</div>
     </div>
   )
 }

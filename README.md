@@ -1,119 +1,212 @@
-# Fitness Tracking PWA - React + Vite
+# TrackMe — Suivi d'entraînement (PWA)
 
-This is a Progressive Web App (PWA) project for a fitness tracking application. The project is built with **React + Vite** and is designed to be a single-page application that can be installed on a user's device and used offline.
+Application monopage de suivi de musculation / fitness pour un utilisateur unique.
+Mono-utilisateur, authentifiée via Supabase (Auth + PostgreSQL + RLS), construite avec React 19 + Vite, Tailwind CSS 4 + DaisyUI 5 et déployée sur Firebase Hosting.
 
-## 🚀 Features
+> **Statut actuel** : lint propre (0 erreur), 24 tests unitaires passés, build de production fonctionnel.
 
-- **Progressive Web App (PWA)**: The app is designed to be installable, works offline, and provides a native-like experience.
-- **React + Vite**: The frontend is built with React and Vite for fast development and hot module replacement (HMR).
-- **Supabase Backend**: The app uses Supabase as a backend for data storage and API calls.
-- **Responsive Design**: The UI is optimized for all screen sizes.
-- **State Management**: Uses React's built-in state management for simplicity.
-- **Accessibility**: The app is accessible and follows best practices for inclusive design.
+---
 
-## 📁 Project Structure
+## 1. Ce qui était initialement prévu (spécifications + rétro-doc)
 
-```
-.
-├── public/              # Static assets (favicon, icons, etc.)
-├── src/                # React source code
-│   ├── App.jsx         # Main React component
-│   ├── main.jsx        # Entry point for the app
-│   ├── assets/         # Images and icons
-│   ├── index.css       # Global styles
-│   └── App.css         # Component-specific styles
-├── specs/              # Project specifications and documentation
-│   └── 001-fitness-tracking-pwa/
-│       ├── data-model.md       # Data model documentation
-│       ├── plan.md             # Project plan
-│       ├── spec.md             # Specification
-│       ├── tasks.md            # Task list
-│       ├── contracts/          # API contracts
-│       │   └── supabase-api.md # Supabase API contract
-│       └── checklists/         # Requirements and checklists
-│           └── requirements.md # Checklist of requirements
-├── .specify/            # Project management templates and scripts
-│   ├── templates/       # Markdown templates for documentation
-│   ├── scripts/         # PowerShell scripts for automation
-│   ├── integrations/    # Integration manifests
-│   └── memory/          # Memory files for project management
-├── .opencode/           # OpenCode commands and workflows
-│   └── commands/        # Command documentation
-├── .git/                # Git repository
-├── .env                 # Environment variables
-├── .gitignore          # Files to ignore in Git
-├── eslint.config.js     # ESLint configuration
-├── vite.config.js       # Vite configuration
-├── package.json         # Project dependencies and scripts
-└── README.md            # This file
-```
+Cette section résume l'intention originelle du projet, telle que décrite dans les **spécifications Spec Kit** (`specs/`) et confrontée au code réel par la **rétro-documentation** (`docs/retro/`).
 
-## 🧰 Technologies Used
+### 1.1 Vision initiale (spec.md)
 
-- **React 19** - Frontend UI.
-- **Vite 8** - Build et serveur de développement.
-- **Tailwind CSS 4 + DaisyUI 5** - Design system et thème.
-- **React Router 7** - Routage SPA (routes paresseuses / code-splitting).
-- **Supabase** - Backend : Auth (email/mot de passe), PostgreSQL, RLS.
-- **Vitest** - Tests unitaires.
-- **ESLint** - Qualité et style du code.
-- **PWA** - Installabilité (service worker + manifest).
+> "Créer une application web responsive de suivi de musculation, utilisable sur téléphone et ordinateur, et pouvant être installée sur un téléphone comme une application. Elle permet à un utilisateur de gérer sa bibliothèque d'exercices, de créer et modifier des programmes d'entraînement, puis de lancer des séances à partir de ces programmes et d'en conserver l'historique."
 
-## 📱 How to Run the App
+### 1.2 User Stories prévues
 
-### 1. Clone the Repository
+| Priorité | User Story | Intention |
+|---|---|---|
+| **P1** | **US1** — Bibliothèque d'exercices | Consulter, rechercher, créer, modifier, supprimer (contrôlé) les exercices réutilisables. |
+| **P1** | **US2** — Programmes | Créer, composer, modifier, archiver des programmes à partir de la bibliothèque. |
+| **P1** | **US3** — Séances | Lancer une séance depuis un programme, adapter les valeurs pendant l'entraînement, conserver l'historique. |
+| **P2** | **US4** — Historique | Retrouver les programmes et séances précédentes. |
+| **P2** | **US5** — Mobile / PWA | Utilisation sur téléphone, installation sur écran d'accueil, pas de défilement horizontal. |
+| **P1** | **US6** — Accueil (tableau de bord) | Tuiles de lancement rapide, KPI, programmes récents, intensité mensuelle. |
+| **P2** | **US7** — Suppression d'une séance | Nettoyer l'historique en supprimant une séance et ses entrées. |
+
+### 1.3 Ce qui a été implémenté (état du code)
+
+D'après la matrice spec ↔ code (`docs/retro/09-spec-match.md`) :
+
+| Statut | Nombre | Détails |
+|---|---|---|
+| ✅ Implémenté | 39 exigences | La plupart des fonctionnalités obligatoires sont présentes. |
+| ⚠️ Partiel | 5 exigences | Notamment FR-013 (réordonnancement), FR-027 (historique), FR-035, FR-040. |
+| ❌ Manquant | 0 exigence | Aucune exigence fonctionnelle totalement absente. |
+| ❓ Non vérifiable | 12 exigences | Nécessitent une inspection SQL (policies RLS, trigger, types) ou des benchmarks. |
+| ➖ Non applicable | 3 exigences | Notamment FR-038 (swipe mobile, retiré volontairement). |
+
+### 1.4 Décisions produit documentées (questions ouvertes résolues)
+
+D'après `docs/retro/10-open-questions.md` :
+
+- **Historique désactivé** : La route `/history` et le lien navbar sont volontairement commentés (`App.jsx`). La page `History.jsx` existe mais est inaccessible via l'UI.
+- **Swipe mobile retiré** : FR-038 marquée non applicable ; le swipe n'a pas été implémenté par décision produit.
+- **KPI "programmes" inclut les archivés** : Décision produit volontaire (FR-036).
+- **FirebaseTest inaccessible** : La route `/firebase-test` est volontairement désactivée ; la page existe pour diagnostic optionnel.
+- **RLS et trigger non vérifiables statiquement** : Pas de SQL dans le repo ; les politiques RLS et le trigger `trg_create_exercises_for_session` sont décrits dans les specs mais non inspectables côté client.
+
+### 1.5 Spécifications de référence
+
+| Document | Contenu | Chemin |
+|---|---|---|
+| Spécification fonctionnelle | 40 exigences FR, 12 critères SC, 7 user stories, 12 edge cases | `specs/001-fitness-tracking-pwa/spec.md` |
+| Plan d'implémentation | Stack, structure, constitution, phases, tâches (82) | `specs/001-fitness-tracking-pwa/plan.md` |
+| Modèle de données | 5 tables Supabase, RLS, trigger, catégories | `specs/001-fitness-tracking-pwa/data-model.md` |
+| Contrat API Supabase | Opérations, filtres, erreurs par table | `specs/001-fitness-tracking-pwa/contracts/supabase-api.md` |
+| Checklist d'exigences | Validation qualité du spec | `specs/001-fitness-tracking-pwa/checklists/requirements.md` |
+| Liste des tâches | Suivi de livraison par user story | `specs/001-fitness-tracking-pwa/tasks.md` |
+
+---
+
+## 2. Structure du projet (code source)
+
+Le code source se trouve sous `src/`. Chaque sous-dossier dispose de son propre README explicatif :
+
+| Dossier | README | Rôle |
+|---|---|---|
+| `src/components/` | [components/README.md](src/components/README.md) | Composants réutilisables (modales, tableaux, barres d'actions, graphiques, skeletons, Layout). |
+| `src/contexts/` | [contexts/README.md](src/contexts/README.md) | Contexte d'authentification (`AuthProvider`, `useAuth`). |
+| `src/lib/` | [lib/README.md](src/lib/README.md) | Utilitaires métier (validation, métriques, catégories, thème, erreurs, userId). |
+| `src/pages/` | [pages/README.md](src/pages/README.md) | Pages de l'application et routes (Login, Home, Exercises, Program, Session, Sessions, History, FirebaseTest). |
+| `src/services/` | [services/README.md](src/services/README.md) | Accès aux données Supabase (auth, exercices, programmes, séances, client Supabase, Firebase optionnel). |
+| `src/styles/` | [styles/README.md](src/styles/README.md) | Feuilles de style globales et ajustements responsive (`responsive.css`). |
+| `src/tests/` | [tests/README.md](src/tests/README.md) | Tests unitaires Vitest (validation exercice) et trous de couverture identifiés. |
+
+### Autres dossiers à la racine de `trackme/`
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `public/` | Assets statiques et PWA (`manifest.json`, `sw.js`, `favicon.svg`, `icons.svg`, `hero.png`). |
+| `docs/retro/` | Rétro-documentation technique générée (architecture, data model, flows, modules, qualité, risques, spec-match, questions ouvertes). |
+| `specs/` | Spécifications d'origine Spec Kit (spec, plan, data-model, contrats, checklist, tâches). |
+| `.specify/` | Templates et scripts de gestion de projet Spec Kit. |
+| `.opencode/` | Commandes et workflows OpenCode. |
+| `firebase.json` | Configuration Firebase Hosting (SPA rewrite, en-têtes de sécurité, cache headers). |
+| `vite.config.js` | Configuration Vite (plugins React, Tailwind, Babel/react-compiler). |
+| `eslint.config.js` | Configuration ESLint. |
+| `package.json` | Dépendances et scripts (`dev`, `build`, `lint`, `test`, `preview`). |
+| `.env` | Variables d'environnement (Supabase URL + clé anonyme) — **non committé**. |
+| `.gitignore` | Fichiers et répertoires exclus du versioning. |
+
+---
+
+## 3. Documentation
+
+### 3.1 Documentation fonctionnelle (à lire en priorité)
+
+Située dans `DOCUMENTATION_FONCTIONNELLE/` à la racine du projet :
+
+| Chapitre | Contenu | Chemin |
+|---|---|---|
+| README | Sommaire et contexte technique | `DOCUMENTATION_FONCTIONNELLE/README.md` |
+| 01 — Gestion des logins | Authentification (connexion, session, déconnexion), fonctionnelle + technique | `DOCUMENTATION_FONCTIONNELLE/01-gestion-des-logins.md` |
+| 02 — Indicateurs vue Home | KPI, tonnage, répétitions, intensité mensuelle, formules de calcul | `DOCUMENTATION_FONCTIONNELLE/02-indicateurs-vue-home.md` |
+| 03 — Gestion des programmes | Création, édition, archivage, entrées d'exercices, modal résponsive d'édition | `DOCUMENTATION_FONCTIONNELLE/03-gestion-des-programmes.md` |
+| 04 — Gestion des exercices | Bibliothèque, création, édition, suppression, règles métier | `DOCUMENTATION_FONCTIONNELLE/04-gestion-des-exercices.md` |
+
+### 3.2 Documentation technique (rétro-ingénierie)
+
+Située dans `docs/retro/` à l'intérieur de `trackme/` :
+
+| Chapitre | Contenu | Chemin |
+|---|---|---|
+| 00 — Index | Porte d'entrée, périmètre, chiffres clés, comment rafraîchir | `docs/retro/00-index.md` |
+| 01 — Inventaire | Inventaire exhaustif des fichiers, modules, points d'entrée, tests, PWA | `docs/retro/01-inventory.md` |
+| 02 — Architecture | Topologie d'exécution, routing, auth, cache, PWA, frontières | `docs/retro/02-architecture.md` |
+| 03 — Modèle de données | Tables et colonnes observées, relations, RLS, trigger | `docs/retro/03-data-model.md` |
+| 04 — Intégrations | Supabase, Firebase, PWA, stockage navigateur | `docs/retro/04-integrations.md` |
+| 05 — Flux utilisateur | Parcours utilisateur et effets de bord | `docs/retro/05-flows.md` |
+| 06 — Modules et composants | Cartographie détaillée des modules et composants | `docs/retro/06-modules.md` |
+| 07 — Qualité et tests | Couverture, trous de tests, points chauds | `docs/retro/07-quality-tests.md` |
+| 08 — Risques et dette | Risques, dettes, TODO/FIXME, actions recommandées | `docs/retro/08-risks-debt.md` |
+| 09 — Matrice spec ↔ code | Traçabilité exigements vs implémentation | `docs/retro/09-spec-match.md` |
+| 10 — Questions ouvertes | Points à trancher par l'équipe (résolues et en cours) | `docs/retro/10-open-questions.md` |
+
+> ⚠️ `docs/retro/` a été généré le 2026-10-23 sur le commit `9a004e0`. L'architecture globale reste valide, mais les derniers changements (modal résponsive, dossier `DOCUMENTATION_FONCTIONNELLE/`) ne sont pas encore reflétés. Pour mettre à jour : lancer `/retro-doc` depuis OpenCode.
+
+### 3.3 Spécifications d'origine
+
+Situées dans `specs/001-fitness-tracking-pwa/` (intention fonctionnelle, pas preuve d'implémentation).
+
+---
+
+## 4. Démarrage rapide
+
+### 4.1 Prérequis
+
+- Node.js ≥ 20.19.0
+- Un projet Supabase existant (URL + clé anonyme)
+
+### 4.2 Installation
 
 ```bash
-git clone https://github.com/your-username/fitness-tracking-pwa.git
-cd fitness-tracking-pwa
-```
+# Se placer dans le dossier du projet
+cd trackme
 
-### 2. Install Dependencies
-
-```bash
+# Installer les dépendances
 npm install
 ```
 
-### 3. Start the Development Server
+### 4.3 Variables d'environnement
+
+Créer un fichier `.env` à la racine de `trackme/` (exemple non committé) :
+
+```env
+VITE_SUPABASE_URL=https://votre-projet.supabase.co
+VITE_SUPABASE_ANON=votre-cle-anonyme-publique
+```
+
+> Lues par `src/services/supabaseClient.js`. Sans elles, le client Supabase affiche une erreur en console et les appels API échouent.
+
+### 4.4 Lancer en développement
 
 ```bash
 npm run dev
 ```
 
-This will start the development server and open the app in your default browser.
+L'application s'ouvre sur `http://localhost:5173` (port Vite par défaut).
 
-### 4. Build for Production
+### 4.5 Build de production
 
 ```bash
 npm run build
 ```
 
-This will create a production-ready build in the `dist/` directory.
+Le résultat est généré dans `dist/` (prêt pour Firebase Hosting).
 
-## 📝 Documentation and Specifications
-
-- **Data Model**: [data-model.md](specs/001-fitness-tracking-pwa/data-model.md)
-- **Project Plan**: [plan.md](specs/001-fitness-tracking-pwa/plan.md)
-- **Specification**: [spec.md](specs/001-fitness-tracking-pwa/spec.md)
-- **Tasks**: [tasks.md](specs/001-fitness-tracking-pwa/tasks.md)
-- **Supabase API Contract**: [supabase-api.md](specs/001-fitness-tracking-pwa/contracts/supabase-api.md)
-- **Requirements Checklist**: [requirements.md](specs/001-fitness-tracking-pwa/checklists/requirements.md)
-
-## ✅ Qualité, tests et CI
+### 4.6 Qualité
 
 ```bash
-npm run lint    # ESLint (0 erreur attendue)
-npm run test    # Vitest (tests unitaires)
-npm run build   # Build de production (dist/)
+npm run lint   # ESLint (0 erreur attendue)
+npm run test   # Vitest (24 tests unitaires, 4 fichiers)
+npm run build  # Build de production
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) exécute lint + tests + build
-sur chaque push et pull request.
+---
 
-## 🚀 Déploiement
+## 5. Stack technique
 
-Le frontend est un SPA statique déployé sur **Firebase Hosting**
-(projet `trackmysport-7e66a`).
+| Couche | Technologie | Rôle |
+|---|---|---|
+| UI | React 19 + Vite 8 | Interface monopage, build rapide, HMR |
+| Routage | React Router 7 | Routes lazy (code-splitting par page) |
+| Design | Tailwind CSS 4 + DaisyUI 5 | Design system, thème clair/sombre, composants |
+| Icônes | Lucide React | Icônes d'interface |
+| Backend / Auth | Supabase (Auth, PostgreSQL, RLS) | Stockage des données, authentification, sécurité ligne par ligne |
+| PWA | Service Worker + manifest | Installable, cache statique, thème couleurs (pas de hors-ligne pour les données) |
+| Tests | Vitest | Tests unitaires (validation exercice) |
+| Qualité | ESLint | Linting du code React |
+| Déploiement | Firebase Hosting | SPA statique, réécriture d'URL, en-têtes sécurité |
+
+---
+
+## 6. Déploiement
+
+Le frontend est un SPA statique déployé sur **Firebase Hosting** (projet `trackmysport-7e66a`).
 
 ```bash
 npm run build
@@ -122,9 +215,14 @@ firebase deploy --only hosting
 
 Les en-têtes de sécurité (CSP, etc.) sont définis dans `firebase.json`.
 
-## 🛠️ Notes
+---
 
-- The project uses **Supabase** as the backend. Make sure to set up your Supabase project and configure the environment variables in `.env`.
-- The app is a **Progressive Web App (PWA)**, so it can be installed on a user's device and used offline.
-- The project includes **ESLint** for code quality and style enforcement. You can customize the rules in `eslint.config.js`.
-- The project includes **PowerShell scripts** for automation. These can be used to generate documentation, set up tasks, and more.
+## 7. Notes importantes
+
+- **Supabase** : le projet réutilise un backend Supabase existant avec 5 tables fitness et des politiques RLS (`(auth.uid())::text = user_id`). Configurez `.env` avant de lancer l'application.
+- **PWA** : l'application est installable mais ne fonctionne pas hors ligne pour les données Supabase/auth (le Service Worker met en cache uniquement les assets statiques).
+- **Thème** : deux thèmes DaisyUI (`corporate` clair / `halloween` sombre), détection du système et persistance dans `localStorage` (clé `trackme-theme`).
+- **Modal résponsive** : le modal d'édition d'une entrée de programme est déjà responsive (champs empilés sur mobile, actions en pleine largeur) — voir le commit `fix(program): responsive edit-entry modal`.
+- **Secrets** : ne commitez jamais le fichier `.env` ni aucune clé Supabase/Firebase.
+- **Routes désactivées** : `/history` et `/firebase-test` existent mais sont volontairement commentées dans `App.jsx` (décisions produit documentées dans `docs/retro/10-open-questions.md`).
+- **Tests manquants** : seuls les tests de validation d'exercice sont présents. Les tests RLS, suppression, indicateurs, trigger et mobile sont identifiés comme manquants dans `src/tests/README.md` et `docs/retro/07-quality-tests.md`.
