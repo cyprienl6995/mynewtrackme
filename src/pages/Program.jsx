@@ -5,13 +5,11 @@ import {
   Minus,
   FolderPlus,
   Archive,
-  ArchiveRestore,
   Edit,
   X,
   ChevronUp,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   CheckCircle,
   AlertTriangle,
   Dumbbell,
@@ -37,8 +35,10 @@ import {
 import { launchSession, fetchSessions } from '../services/sessionService.js'
 import { validateProgram } from '../lib/validation.js'
 import { fetchExercises } from '../services/exerciseService.js'
-import { CATEGORIES, getCategoryDisplay, getCategoryBadgeClass } from '../lib/categories.js'
+import { CATEGORIES } from '../lib/categories.js'
 import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
+import ProgramActionsBar from '../components/ProgramActionsBar.jsx'
+import ProgramEntriesTable from '../components/ProgramEntriesTable.jsx'
 import { isBackdropClick } from '../lib/modal.js'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { ProgramSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
@@ -103,6 +103,8 @@ export default function Program() {
   const [showEditEntryModal, setShowEditEntryModal] = useState(false)
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
   const [archiveBookOpen, setArchiveBookOpen] = useState(null)
+  const [showDeleteEntryConfirm, setShowDeleteEntryConfirm] = useState(false)
+  const [deleteEntryTarget, setDeleteEntryTarget] = useState(null)
 
   // Formulaire de création/édition de programme
   const [programForm, setProgramForm] = useState({
@@ -126,13 +128,14 @@ export default function Program() {
 
   // Fermeture des modales par la touche Échap (accessibilité)
   useEscapeKey(
-    showCreateModal || showEditModal || showAddExerciseModal || showEditEntryModal || showArchiveConfirm,
+    showCreateModal || showEditModal || showAddExerciseModal || showEditEntryModal || showArchiveConfirm || showDeleteEntryConfirm,
     () => {
       setShowCreateModal(false)
       setShowEditModal(false)
       setShowAddExerciseModal(false)
       setShowEditEntryModal(false)
       setShowArchiveConfirm(false)
+      setShowDeleteEntryConfirm(false)
     },
   )
 
@@ -490,6 +493,23 @@ export default function Program() {
     }
   }
 
+  // Ouvre la confirmation de retrait depuis la modale d'édition
+  const openRemoveEntryConfirm = () => {
+    setDeleteEntryTarget({ id: editingEntry.id })
+    setShowEditEntryModal(false)
+    setShowDeleteEntryConfirm(true)
+  }
+
+  // Confirme le retrait de l'entrée
+  const confirmRemoveEntry = async () => {
+    const target = deleteEntryTarget
+    setShowDeleteEntryConfirm(false)
+    setDeleteEntryTarget(null)
+    if (target) {
+      await handleRemoveEntry(target)
+    }
+  }
+
   // ---- Flèche scroll to top ----
   const [showScrollTop, setShowScrollTop] = useState(false)
   useEffect(() => {
@@ -616,53 +636,14 @@ export default function Program() {
           </div>
 
           {/* Actions du programme */}
-          <div className="flex justify-center gap-2">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm gap-1"
-              onClick={() => openEditModal(selectedProgram)}
-            >
-              <Edit className="w-4 h-4" />
-              Modifier
-            </button>
-            {selectedProgram?.archive ? (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm gap-1"
-                onClick={() => handleUnarchive(selectedProgram)}
-              >
-                <ArchiveRestore className="w-4 h-4 text-success" />
-                Désarchiver
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm gap-1"
-                onClick={() => handleArchive(selectedProgram)}
-              >
-                <Archive className="w-4 h-4 text-warning" />
-                Archiver
-              </button>
-            )}
-            {!selectedProgram?.archive && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm gap-1"
-                onClick={handleLaunchSession}
-              >
-                <Plus className="w-4 h-4" />
-                Lancer une séance
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn btn-primary btn-sm gap-1"
-              onClick={() => setShowCreateModal(true)}
-            >
-              <Plus className="w-4 h-4" />
-              Nouveau programme
-            </button>
-          </div>
+          <ProgramActionsBar
+            isArchived={Boolean(selectedProgram?.archive)}
+            onLaunch={handleLaunchSession}
+            onEdit={() => openEditModal(selectedProgram)}
+            onArchive={() => handleArchive(selectedProgram)}
+            onUnarchive={() => handleUnarchive(selectedProgram)}
+            onCreate={() => setShowCreateModal(true)}
+          />
 
           {/* Indicateurs KPI */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -744,104 +725,13 @@ export default function Program() {
                   )}
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="table table-zebra table-sm w-full">
-                    <thead>
-                      <tr className="text-base-content/70">
-                        <th className="text-center">Actions</th>
-                        <th className="w-8">#</th>
-                        <th>Exercice</th>
-                        <th className="text-center">Catégorie</th>
-                        <th className="text-center">Séries</th>
-                        <th className="text-center">Répétitions</th>
-                        <th className="text-center">Poids (kg)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {programEntries.map((entry, index) => (
-                        <tr key={entry.id} className="hover">
-                          <td className="text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs"
-                                onClick={() => moveEntry(index, -1)}
-                                disabled={index === 0}
-                                title="Monter"
-                              >
-                                <ChevronUp className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs"
-                                onClick={() => moveEntry(index, 1)}
-                                disabled={index === programEntries.length - 1}
-                                title="Descendre"
-                              >
-                                <ChevronDown className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs"
-                                onClick={() => openEditEntryModal(entry)}
-                                title="Modifier"
-                              >
-                                <Edit className="w-3.5 h-3.5 text-primary" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-xs"
-                                onClick={() => {
-                                  if (window.confirm('Retirer cet exercice du programme ?')) {
-                                    handleRemoveEntry(entry)
-                                  }
-                                }}
-                                title="Supprimer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5 text-error" />
-                              </button>
-                            </div>
-                          </td>
-                          <td className="font-mono text-xs text-base-content/50">
-                            {entry.position ?? index + 1}
-                          </td>
-                          <td>
-                            <div className="flex items-center gap-2">
-                              <div className="bg-primary/10 rounded-lg p-1.5">
-                                <Dumbbell className="w-3.5 h-3.5 text-primary" />
-                              </div>
-                              <div>
-                                <div className="font-semibold text-sm">
-                                  {findExercise(entry.exercice_id)?.name || 'Exercice'}
-                                </div>
-                                {findExercise(entry.exercice_id)?.muscle_group && (
-                                  <div className="text-xs text-base-content/50">
-                                    {findExercise(entry.exercice_id).muscle_group}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="text-center">
-                            <span className={`badge badge-xs ${getCategoryBadgeClass(entry.category)}`}>
-                              {getCategoryDisplay(entry.category)}
-                            </span>
-                          </td>
-                          <td className="text-center font-mono font-bold text-primary">
-                            {entry.series ?? '—'}
-                          </td>
-                          <td className="text-center font-mono font-bold text-primary">
-                            {entry.repetitions ?? '—'}
-                          </td>
-                          <td className="text-center font-mono font-bold text-primary">
-                            {entry.poids ?? '—'}
-                          </td>
-
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ProgramEntriesTable
+                  entries={programEntries}
+                  findExercise={findExercise}
+                  onMoveUp={(index) => moveEntry(index, -1)}
+                  onMoveDown={(index) => moveEntry(index, 1)}
+                  onEdit={openEditEntryModal}
+                />
               )}
             </div>
           </div>
@@ -1200,22 +1090,72 @@ export default function Program() {
               </select>
             </div>
           </form>
+          <div className="modal-action flex justify-between gap-3">
+            <button
+              type="button"
+              className="btn btn-error btn-outline btn-sm"
+              onClick={openRemoveEntryConfirm}
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Retirer
+            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setShowEditEntryModal(false)}
+              >
+                <X className="w-4 h-4 mr-1" />
+                Annuler
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleUpdateEntrySubmit}
+              >
+                <CheckCircle className="w-4 h-4 mr-1" />
+                Enregistrer
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal : Confirmer le retrait d'une entrée */}
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Retirer l'exercice"
+        open={showDeleteEntryConfirm}
+        onClick={(e) => {
+          if (isBackdropClick(e)) setShowDeleteEntryConfirm(false)
+        }}
+      >
+        <div className="modal-box">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+            <Trash2 className="w-5 h-5 text-error" />
+            Retirer l'exercice
+          </h3>
+          <p className="mb-6">
+            Retirer cet exercice du programme ? Cette action est définitive.
+          </p>
           <div className="modal-action flex justify-end gap-3">
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={() => setShowEditEntryModal(false)}
+              onClick={() => setShowDeleteEntryConfirm(false)}
             >
               <X className="w-4 h-4 mr-1" />
               Annuler
             </button>
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={handleUpdateEntrySubmit}
+              className="btn btn-error"
+              onClick={confirmRemoveEntry}
             >
-              <CheckCircle className="w-4 h-4 mr-1" />
-              Enregistrer
+              <Trash2 className="w-4 h-4 mr-1" />
+              Retirer
             </button>
           </div>
         </div>
