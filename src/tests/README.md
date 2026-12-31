@@ -13,10 +13,14 @@ Ce dossier contient les tests unitaires et d'intégration de l'application, exé
 | Fichier | Framework | Cas | Périmètre | Statut |
 |---|---|---|---|---|
 | `unit/exerciseValidation.test.js` | Vitest | 9 | Validation exercice : nom requis, répétitions/séries/poids ≥ 0 | ✅ Présent et passant |
+| `unit/validation.test.js` | Vitest | 13 | validateName, validateNonNegative | ✅ Présent et passant |
+| `unit/categories.test.js` | Vitest | 16 | CATEGORIES, getCategoryDisplay, getCategoryBadgeClass, isValidCategory | ✅ Présent et passant |
+| `unit/goalMetrics.test.js` | Vitest | 26 | Indicateurs "2027 goal" : calcul series × répétitions, regroupement, bornes 2027, exclusions, valeurs nulles | ✅ Présent et passant |
+| **Total** | | **64+** | | ✅ |
 
 ## Couverture observée
 
-Les tests couvrent **uniquement** les règles de validation d'exercice. Aucune couverture des services Supabase, des composants, des flux utilisateurs, ni du matching spec n'est présente aujourd'hui.
+Les tests couvrent la validation d'exercice et de programme, les catégories fixes, et les indicateurs "2027 goal". Aucune couverture des services Supabase, des composants, des flux utilisateurs, ni du matching spec n'est présente aujourd'hui.
 
 ## Trous de test identifiés (selon rétro-doc)
 

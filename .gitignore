@@ -58,3 +58,12 @@ app-design
 
 # --- Verrous de dépendances (optionnel : committer package-lock.json selon la politique de l'équipe) ---
 # package-lock.json
+
+.specify
+DOCUMENTATION_FONCTIONNELLE
+app-design
+specs/001-fitness-tracking-pwa
+supabase/migrations
+.env.example
+AUDIT.MD
+CHANGELOG.md

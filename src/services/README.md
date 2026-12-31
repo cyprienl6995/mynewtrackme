@@ -20,6 +20,7 @@ Ce dossier contient toutes les fonctions d'appel à Supabase (et Firebase de man
 | `sessionService.js` | Accès aux tables `sessions` et `exercices_session`. | `launchSession`, `fetchSession`, `updateSession`, `fetchSessionEntries`, `updateSessionEntry`, `removeSessionEntry`, `addSessionEntry`, `fetchSessions`, `deleteSession`, `fetchAllSessionEntries` |
 | `firebaseConfig.js` | Configuration Firebase optionnelle (page de diagnostic). | `firebaseConfig`, `isFirebaseConfigured` |
 | `supabaseQuery.js` | Wrapper de requête Supabase (peu utilisé). | `supabaseQuery` |
+| `cacheStore.js` (dans `src/lib/`) | Cache mémoire centralisé partagé par les services (TTL, invalidation ciblée). À intégrer progressivement pour remplacer les caches dispersés. | `get`, `set`, `invalidate`, `invalidatePattern`, `clear` |
 
 ## Modèle de données (5 tables Supabase)
 
@@ -69,5 +70,5 @@ Toutes les tables ont une politique `PERMISSIVE` pour le rôle `authenticated` s
 
 - Tous les services retournent un objet `{ data, error }` ; jamais d'exception levée pour une erreur métier.
 - Aucun service ne doit contenir de logique d'affichage (pas de JSX, pas d'alerte).
-- Les filtres `user_id` sont envoyés côté client en défense en profondeur, mais la RLS fait foi en base.
-- Le cache de 30 s peut présenter des données périmées si une mutation oublie d'invalider ; vérifier après ajout d'un nouveau service.
+- Les filtres `user_id` sont envoyés côté client en défense en profondeur (sur `fetchProgramEntries`, `fetchSessionEntries`, `fetchAllProgramEntries`, `fetchAllSessionEntries` et toutes les fonctions de mutation), mais la RLS fait foi en base.
+- Le cache de 30 s peut présenter des données périmées si une mutation oublie d'invalider ; vérifier après ajout d'un nouveau service. `cacheStore.js` (dans `src/lib/`) est disponible pour centraliser les caches.

@@ -17,12 +17,15 @@ Ce dossier contient les composants React purs et semi-purs utilisés par les pag
 | `ExerciseDetail.jsx` | Fiche détaillée d'un exercice avec mode édition en ligne. | Pages Exercises |
 | `ExerciseDeleteModal.jsx` | Modale de confirmation de suppression d'un exercice. | Pages Exercises |
 | `ExerciseFormModal.jsx` | Modale de création/édition d'exercice (nom, description, groupe musculaire, séries, répétitions, poids). | Pages Exercises |
-| `ProgramEntryRow.jsx` | Édition en ligne d'une entrée de programme (séries, répétitions, poids, position, catégorie). | Pages Program |
+| `EntryRow.jsx` | Ligne d'entrée d'exercice partagée (programme ou séance) : édition des séries, répétitions, poids, position, catégorie. Remplace `ProgramEntryRow.jsx` et `SessionEntryRow.jsx`. | Pages Program, Session |
 | `ProgramExerciseSelector.jsx` | Sélecteur d'exercices de la bibliothèque pour ajout à un programme. | Pages Program |
-| `ProgramList.jsx` | Liste de programmes avec statut d'archivage. | Pages Program / History |
+| `ProgramList.jsx` | Liste des programmes avec onglets Actifs/Archivés et navigation par flèches (précédent/suivant). | Pages Program |
 | `ProgramActionsBar.jsx` | Barre d'actions d'un programme (lancer séance, modifier, archiver/désarchiver, nouveau programme). Responsive (mobile/desktop). | Pages Program |
 | `ProgramEntriesTable.jsx` | Tableau des entrées d'un programme (ordre, catégorie, séries, répétitions, poids). Clic sur un exercice ouvre l'édition. | Pages Program |
-| `SessionEntryRow.jsx` | Ligne d'entrée d'une séance en cours (modification des valeurs, catégorie). | Pages Session |
+| `ProgramFormSection.jsx` | Regroupe les modales de programme : création, édition, ajout d'exercice, confirmation d'archivage. | Pages Program |
+| `ProgramEntryModals.jsx` | Regroupe les modales d'entrée : modification d'une entrée, confirmation de retrait. | Pages Program |
+| `ProgramHeader.jsx` | En-tête hero de la page Programmes (titre, sous-titre). | Pages Program |
+| `ProgramKPI.jsx` | Grille des 5 indicateurs KPI (entrées, séries, répétitions, charge, intensité). | Pages Program, Session |
 | `SessionExerciseAdder.jsx` | Sélecteur pour ajouter un exercice de la bibliothèque à une séance en cours. | Pages Session |
 | `Skeletons.vue` → `Skeletons.jsx` | Écrans de chargement (ProgramSkeleton, EntryRowsSkeleton, ExerciseGridSkeleton, HomeSkeleton, LoginSkeleton, AppSkeleton). | Toutes les pages |
 | `MonthlyIntensityChart.jsx` | Graphique SVG de l'intensité mensuelle (kg par répétition) avec moyennes. | Pages Home |

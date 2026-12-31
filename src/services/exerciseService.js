@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient.js'
 import { getCachedUserId } from './auth.js'
+import { set, get, invalidate } from '../lib/cacheStore.js'
 
 /**
  * Récupère l'identifiant utilisateur (text) depuis la session Supabase authentifiée.
@@ -22,14 +23,12 @@ function escapeLikePattern(term) {
   return String(term ?? '').replace(/[\\%_]/g, '\\$&')
 }
 
-// Cache mémoire court terme pour limiter les appels Supabase
-let _exercisesCache = null
-let _exercisesCacheAt = 0
+// Clé de cache centralisé (cacheStore) — TTL 30s
+const CACHE_EXERCISES_ALL = 'exercises:all'
 const CACHE_TTL = 30000
 
 export function invalidateExercisesCache() {
-  _exercisesCache = null
-  _exercisesCacheAt = 0
+  invalidate(CACHE_EXERCISES_ALL)
 }
 
 export async function fetchExercises() {
@@ -38,9 +37,9 @@ export async function fetchExercises() {
     return { data: null, error: { message: 'Utilisateur non authentifié.' } }
   }
 
-  const now = Date.now()
-  if (_exercisesCache && now - _exercisesCacheAt < CACHE_TTL) {
-    return { data: _exercisesCache, error: null }
+  const cached = get(CACHE_EXERCISES_ALL)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   const { data, error } = await supabase
@@ -52,9 +51,9 @@ export async function fetchExercises() {
     return { data: null, error }
   }
 
-  _exercisesCache = data || []
-  _exercisesCacheAt = now
-  return { data: _exercisesCache, error: null }
+  const result = data || []
+  set(CACHE_EXERCISES_ALL, result, CACHE_TTL)
+  return { data: result, error: null }
 }
 
 /**

@@ -14,11 +14,11 @@ Ce dossier contient les composants de page, chacun associé à une route de l'ap
 | Fichier | Route | Accès | Rôle principal |
 |---|---|---|---|
 | `Login.jsx` | `/login` | Public | Formulaire de connexion email/mot de passe, restauration de session, redirection post-connexion. |
-| `Home.jsx` | `/` | Protégé | Tableau de bord : tuiles de lancement rapide, 6 KPI, programmes récents, graphique d'intensité mensuelle. |
+| `Home.jsx` | `/` | Protégé | Tableau de bord : tuiles de lancement rapide, 6 KPI, programmes récents, graphique d'intensité mensuelle, section "2027 goal" (programmes 315/316/317, indicateurs tractions et séances, objectifs textuels). |
 | `Exercises.jsx` | `/exercises` | Protégé | Bibliothèque d'exercices : liste paginée, recherche, création, édition, suppression (avec vérifications d'usage). |
 | `Program.jsx` | `/programs` | Protégé | Liste et détail des programmes : création, édition, archivage, entrées d'exercices, modal d'édition d'entrée (résponsive), indicateurs. |
 | `Session.jsx` | `/session/:id` | Protégé | Suivi d'une séance en cours : modification des valeurs, ajout/suppression d'entrées, réordonnancement, catégorie, suppression de séance. |
-| `Sessions.jsx` | `/sessions` | Protégé | Liste des séances (historique simple). |
+| `Sessions.jsx` | `/sessions` | Protégé | Liste des séances (historique simple) : 10 séances au premier chargement puis 25 par chargement suivant, affichage du nom du programme rattaché et du tonnage total par séance. |
 | `History.jsx` | `/history` | Protégé | Page d'historique (programmes + séances) — **route volontairement désactivée** dans `App.jsx` (page créée mais inaccessible via UI). |
 | `FirebaseTest.jsx` | `/firebase-test` | Protégé | Page de diagnostic Firebase optionnelle — **route volontairement désactivée** dans `App.jsx`. |
 | `App.jsx` | — | — | Point d'entrée React : `AuthProvider`, `BrowserRouter`, routes protégées, garde d'accès `ProtectedRoutes`. |
@@ -46,11 +46,11 @@ Le garde `ProtectedRoutes` vérifie `isAuthenticated` et `loading` depuis `AuthC
 | Page | Parcours principal |
 |---|---|
 | **Login** | Saisie email/mdp → `signIn` → session Supabase → redirection `/`. En cas d'erreur, message explicite et saisie conservée. |
-| **Home** | Chargement parallèle des 4 services → affichage KPI, tuiles de lancement, programmes récents, graphique mensuel. |
+| **Home** | Chargement parallèle des 4 services → affichage KPI, tuiles de lancement, programmes récents, graphique mensuel, section "2027 goal" avec indicateurs et objectifs textuels. |
 | **Exercises** | Liste paginée (24/page) + recherche debounce 300ms → modale création/édition → suppression avec vérification dual-table (`exercices_session` + `programmes_join_exercices`). |
 | **Program** | Sélection d'un programme → onglets actifs/archivés → indicateurs → tableau des entrées → modal d'édition d'entrée (résponsive) → ajout via sélecteur → archivage. |
 | **Session** | Lancement depuis un programme → clonage des entrées par trigger DB → modification des valeurs → ajout/suppression/réordonnancement → fin de séance. |
-| **Sessions** | Liste des séances réalisées. |
+| **Sessions** | Liste des séances réalisées : chargement paginé (10 puis 25), affichage du programme rattaché et du tonnage total par séance. |
 
 ## Documentation associée
 

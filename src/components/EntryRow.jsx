@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  GripVertical,
   Edit,
   Trash2,
   ChevronUp,
@@ -13,10 +12,28 @@ import {
 import { CATEGORIES, getCategoryDisplay, getCategoryBadgeClass } from '../lib/categories.js'
 
 /**
- * Ligne d'édition d'une entrée de programme.
- * Permet d'éditer les séries, poids, répétitions, position et catégorie.
+ * Ligne d'édition d'une entrée d'exercice (programme ou séance).
+ *
+ * Composant partagé entre ProgramEntryRow (tableau) et SessionEntryRow (carte).
+ *
+ * @param {Object} props
+ * @param {Object} props.entry - L'entrée d'exercice (programmes_join_exercices ou exercices_session)
+ * @param {Object} props.exercise - L'exercice de bibliothèque associé
+ * @param {'program'|'session'} props.context - Contexte d'affichage
+ * @param {Function} props.onUpdate - Appelé à la sauvegarde des modifications
+ * @param {Function} props.onRemove - Appelé pour supprimer l'entrée
+ * @param {Function} props.onMoveUp - Appelé pour monter l'entrée
+ * @param {Function} props.onMoveDown - Appelé pour descendre l'entrée
  */
-export default function ProgramEntryRow({ entry, exercise, onUpdate, onRemove, onMoveUp, onMoveDown }) {
+export default function EntryRow({
+  entry,
+  exercise,
+  context = 'session',
+  onUpdate,
+  onRemove,
+  onMoveUp,
+  onMoveDown,
+}) {
   const [editing, setEditing] = useState(false)
   const [formData, setFormData] = useState({
     series: entry.series ?? '',
@@ -53,6 +70,14 @@ export default function ProgramEntryRow({ entry, exercise, onUpdate, onRemove, o
     setEditing(false)
   }
 
+  const badgeClass = getCategoryBadgeClass(entry.category)
+  const categoryLabel = getCategoryDisplay(entry.category)
+  const seriesLabel = entry.series ?? '—'
+  const repsLabel = entry.repetitions ?? '—'
+  const poidsLabel = entry.poids ?? '—'
+  const exerciseName = exercise?.name || 'Exercice'
+  const muscleGroup = exercise?.muscle_group
+
   if (editing) {
     return (
       <div className="card bg-base-100 border-2 border-primary shadow-md">
@@ -62,7 +87,7 @@ export default function ProgramEntryRow({ entry, exercise, onUpdate, onRemove, o
               <div className="bg-primary/10 rounded-lg p-2">
                 <Dumbbell className="w-4 h-4 text-primary" />
               </div>
-              <h4 className="font-bold">{exercise?.name || 'Exercice'}</h4>
+              <h4 className="font-bold">{exerciseName}</h4>
             </div>
           </div>
 
@@ -126,9 +151,7 @@ export default function ProgramEntryRow({ entry, exercise, onUpdate, onRemove, o
               >
                 <option value="">Sans catégorie</option>
                 {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
+                  <option key={cat} value={cat}>{cat}</option>
                 ))}
               </select>
             </div>
@@ -155,76 +178,92 @@ export default function ProgramEntryRow({ entry, exercise, onUpdate, onRemove, o
     )
   }
 
+  // Variante "carte" (utilisée dans Session.jsx)
   return (
     <div className="card bg-base-100 shadow-sm border border-base-content/10 hover:shadow-md transition-shadow">
-      <div className="card-body p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="cursor-grab text-base-content/30 hover:text-base-content/60">
-              <GripVertical className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <h4 className="font-bold text-sm truncate">{exercise?.name || 'Exercice'}</h4>
-                <span className={`badge badge-xs ${getCategoryBadgeClass(entry.category)}`}>
-                  {getCategoryDisplay(entry.category)}
-                </span>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-base-content/60">
-                <span className="flex items-center gap-1">
-                  <Layers className="w-3 h-3" />
-                  {entry.series ?? '—'} séries
-                </span>
-                <span className="flex items-center gap-1">
-                  <Repeat className="w-3 h-3" />
-                  {entry.repetitions ?? '—'} rép.
-                </span>
-                <span className="flex items-center gap-1">
-                  <Weight className="w-3 h-3" />
-                  {entry.poids ?? '—'} kg
-                </span>
-              </div>
+      <div className="card-body p-4 space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="bg-primary/10 rounded-lg p-2 shrink-0">
+            <Dumbbell className="w-5 h-5 text-primary" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="card-title text-base">{exerciseName}</h3>
+            {muscleGroup && (
+              <p className="text-xs text-base-content/50">{muscleGroup}</p>
+            )}
+            <div className="mt-1">
+              <span className={`badge badge-sm ${badgeClass}`}>{categoryLabel}</span>
             </div>
           </div>
+        </div>
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
-              onClick={() => onMoveUp?.(entry)}
-              title="Monter"
-            >
-              <ChevronUp className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
-              onClick={() => onMoveDown?.(entry)}
-              title="Descendre"
-            >
-              <ChevronDown className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
-              onClick={() => setEditing(true)}
-              title="Modifier"
-            >
-              <Edit className="w-4 h-4 text-primary" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
-              onClick={() => onRemove?.(entry)}
-              title="Supprimer"
-            >
-              <Trash2 className="w-4 h-4 text-error" />
-            </button>
+        <div className="grid grid-cols-3 gap-4 pt-2 border-t border-base-content/10">
+          <div className="bg-base-200 rounded-xl p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-xs font-semibold text-base-content/70 mb-1">
+              <Layers className="w-3.5 h-3.5" />
+              Séries
+            </div>
+            <div className="text-xl font-bold text-primary">{seriesLabel}</div>
           </div>
+          <div className="bg-base-200 rounded-xl p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-xs font-semibold text-base-content/70 mb-1">
+              <Repeat className="w-3.5 h-3.5" />
+              Répétitions
+            </div>
+            <div className="text-xl font-bold text-primary">{repsLabel}</div>
+          </div>
+          <div className="bg-base-200 rounded-xl p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-xs font-semibold text-base-content/70 mb-1">
+              <Weight className="w-3.5 h-3.5" />
+              Poids (kg)
+            </div>
+            <div className="text-xl font-bold text-primary">{poidsLabel}</div>
+          </div>
+        </div>
+
+        <div className="card-actions justify-end pt-2 border-t border-base-content/10">
+          {context === 'program' && (
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                onClick={() => onMoveUp?.(entry)}
+                title="Monter"
+                aria-label="Monter"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                onClick={() => onMoveDown?.(entry)}
+                title="Descendre"
+                aria-label="Descendre"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn btn-ghost btn-xs"
+            onClick={() => setEditing(true)}
+            title="Modifier"
+            aria-label="Modifier"
+          >
+            <Edit className="w-4 h-4 text-primary" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-xs"
+            onClick={() => onRemove?.(entry)}
+            title="Supprimer"
+            aria-label="Supprimer"
+          >
+            <Trash2 className="w-4 h-4 text-error" />
+          </button>
         </div>
       </div>
     </div>
   )
 }
-
-// Helper component removed - using Lucide Dumbbell instead

@@ -13,9 +13,10 @@ Centraliser la logique métier sans dépendance React ni accès direct à Supaba
 | `validation.js` | Règles de validation des formulaires (nom requis, nombres ≥ 0) et liste des groupes musculaires. | `validateName`, `validateNonNegative`, `validateExercise`, `validateProgram`, `MUSCLE_GROUPS` |
 | `metrics.js` | Formules de calcul des indicateurs d'entraînement (tonnage, répétitions, séries, intensité). Source unique de vérité. | `entrySeries`, `entryReps`, `entryTonnage`, `computeIntensity`, `aggregateEntries` |
 | `categories.js` | Liste fixe des catégories d'entrée (Échauffement, Core Work, Finisher, Cardio) et helpers d'affichage. | `CATEGORIES`, `getCategoryDisplay`, `getCategoryBadgeClass`, `isValidCategory` |
+| `goalMetrics.js` | Indicateurs "2027 goal" : calcul des répétitions de tractions (series × répétitions) et comptage des séances pour les programmes 315, 316, 317, avec filtrage sur l'année 2027. | `computeTractionReps2027`, `countGoalSessions`, `GOAL_PROGRAM_IDS`, `TRACTION_EXERCISE_NAMES` |
+| `cacheStore.js` | Cache mémoire centralisé (TTL par entrée, invalidation ciblée ou par préfixe). Remplace les caches dispersés par service. | `get`, `set`, `invalidate`, `invalidatePattern`, `clear` |
 | `theme.js` | Gestion du thème DaisyUI (clair / sombre / système) avec persistance `localStorage`. | `THEMES`, `getSystemTheme`, `applyTheme`, `initTheme`, `setTheme`, `resetToSystem`, `getCurrentTheme` |
 | `errorDisplay.js` | Helpers d'affichage des erreurs (message utilisateur, détection d'erreur réseau). | `getErrorMessage`, `isNetworkError`, `connectionMessage` |
-| `userIdHandling.js` | Récupération et mise en cache (TTL 30 s) de l'identifiant utilisateur texte pour les requêtes Supabase. | `getCachedUserId`, `clearCachedUserId` |
 
 ## Formules clés (`metrics.js`)
 
@@ -57,4 +58,4 @@ Centraliser la logique métier sans dépendance React ni accès direct à Supaba
 
 - Aucun fichier de ce dossier ne doit importer React ni appeler Supabase directement.
 - Les fonctions de validation retournent un objet `{ valid, errors, data }` ou `{ valid, error, value }`.
-- Le cache `userIdHandling` a un TTL de 30 secondes ; il est invalidé à la déconnexion (`clearCachedUserId`).
+

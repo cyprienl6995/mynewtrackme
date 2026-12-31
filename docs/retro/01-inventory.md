@@ -107,36 +107,44 @@ Aucun test d'intégration, RLS, trigger ou mobile.
 | `src/components/ExerciseSearch.jsx` | source | JavaScript (React) | 40 | module | ExerciseSearch |
 | `src/components/Layout.jsx` | source | JavaScript (React) | 140 | module | Layout |
 | `src/components/MonthlyIntensityChart.jsx` | source | JavaScript (React) | 272 | module | MonthlyIntensityChart |
-| `src/components/ProgramEntryRow.jsx` | source | JavaScript (React) | 90 | module | ProgramEntryRow |
+| `src/components/EntryRow.jsx` | source | JavaScript (React) | 200 | module | EntryRow |
 | `src/components/ProgramExerciseSelector.jsx` | source | JavaScript (React) | 80 | module | ProgramExerciseSelector |
+| `src/components/ProgramHeader.jsx` | source | JavaScript (React) | 40 | module | ProgramHeader |
+| `src/components/ProgramKPI.jsx` | source | JavaScript (React) | 120 | module | ProgramKPI |
 | `src/components/ProgramList.jsx` | source | JavaScript (React) | 50 | module | ProgramList |
-| `src/components/SessionEntryRow.jsx` | source | JavaScript (React) | 110 | module | SessionEntryRow |
+| `src/components/SessionExerciseAdder.jsx` | source | JavaScript (React) | 60 | module | SessionExerciseAdder |
 | `src/components/SessionExerciseAdder.jsx` | source | JavaScript (React) | 60 | module | SessionExerciseAdder |
 | `src/contexts/AuthContext.jsx` | source | JavaScript (React) | 40 | module | AuthProvider, useAuth |
 | `src/index.css` | style | CSS | 40 | style | — |
-| `src/lib/categories.js` | source | JavaScript | 60 | module | CATEGORIES, getCategoryDisplay, isValidCategory |
+| `src/lib/categories.js` | source | JavaScript | 60 | module | CATEGORIES, getCategoryDisplay, getCategoryBadgeClass, isValidCategory |
+| `src/lib/cacheStore.js` | source | JavaScript | 70 | module | get, set, invalidate, invalidatePattern, clear |
 | `src/lib/errorDisplay.js` | source | JavaScript | 30 | module | getErrorMessage, isNetworkError, connectionMessage |
+| `src/components/ProgramFormSection.jsx` | source | JavaScript (React) | 160 | module | ProgramFormSection |
+| `src/components/ProgramEntryModals.jsx` | source | JavaScript (React) | 220 | module | ProgramEntryModals |
+| `src/lib/goalMetrics.js` | source | JavaScript | 110 | module | computeTractionReps2027, countGoalSessions, GOAL_PROGRAM_IDS |
 | `src/lib/theme.js` | source | JavaScript | 70 | module | THEMES, getSystemTheme, applyTheme, initTheme, setTheme, resetToSystem, getCurrentTheme |
-| `src/lib/userIdHandling.js` | source | JavaScript | 20 | module | getUserIdText |
 | `src/lib/validation.js` | source | JavaScript | 120 | module | validateName, validateNonNegative, validateExercise, validateProgram, MUSCLE_GROUPS |
 | `src/main.jsx` | source | JavaScript (React) | 15 | entrypoint | — |
 | `src/pages/Exercises.jsx` | source | JavaScript (React) | 837 | module | Exercises |
 | `src/pages/FirebaseTest.jsx` | source | JavaScript (React) | 80 | module | FirebaseTest |
 | `src/pages/History.jsx` | source | JavaScript (React) | 90 | module | History |
-| `src/pages/Home.jsx` | source | JavaScript (React) | 316 | module | Home |
+| `src/pages/Home.jsx` | source | JavaScript (React) | 340 | module | Home |
 | `src/pages/Login.jsx` | source | JavaScript (React) | 100 | module | Login |
-| `src/pages/Program.jsx` | source | JavaScript (React) | 1175 | module | Program |
+| `src/pages/Program.jsx` | source | JavaScript (React) | 1000 | module | Program |
 | `src/pages/Session.jsx` | source | JavaScript (React) | 448 | module | Session |
-| `src/pages/Sessions.jsx` | source | JavaScript (React) | 80 | module | Sessions |
+| `src/pages/Sessions.jsx` | source | JavaScript (React) | 140 | module | Sessions |
 | `src/services/auth.js` | source | JavaScript | 90 | module | signIn, signOut, getSession, onAuthStateChange, getCachedUserId, clearCachedUserId |
-| `src/services/exerciseService.js` | source | JavaScript | 180 | module | fetchExercises, searchExercises, createExercise, updateExercise, deleteExercise |
+| `src/services/exerciseService.js` | source | JavaScript | 200 | module | fetchExercises, searchExercises, createExercise, updateExercise, deleteExercise |
 | `src/services/firebaseConfig.js` | source | JavaScript | 25 | module | firebaseConfig, isFirebaseConfigured |
-| `src/services/programService.js` | source | JavaScript | 347 | module | fetchPrograms, createProgram, updateProgram, archiveProgram, fetchProgramEntries, addProgramEntry, updateProgramEntry, removeProgramEntry, computeProgramIndicators, computeSessionIndicators, fetchAllProgramEntries, createProgramFromSession |
-| `src/services/sessionService.js` | source | JavaScript | 230 | module | launchSession, fetchSession, updateSession, fetchSessionEntries, updateSessionEntry, removeSessionEntry, addSessionEntry, fetchSessions, deleteSession, fetchAllSessionEntries |
+| `src/services/programService.js` | source | JavaScript | 380 | module | fetchPrograms, createProgram, updateProgram, archiveProgram, fetchProgramEntries, addProgramEntry, updateProgramEntry, removeProgramEntry, computeProgramIndicators, computeSessionIndicators, fetchAllProgramEntries, createProgramFromSession |
+| `src/services/sessionService.js` | source | JavaScript | 300 | module | launchSession, fetchSession, updateSession, fetchSessionEntries, updateSessionEntry, removeSessionEntry, addSessionEntry, fetchSessions, deleteSession, fetchAllSessionEntries, fetchSessionEntriesBySessionIds |
 | `src/services/supabaseClient.js` | source | JavaScript | 18 | module | supabase |
 | `src/services/supabaseQuery.js` | source | JavaScript | 25 | module | supabaseQuery |
 | `src/styles/responsive.css` | style | CSS | 100 | style | — |
+| `src/tests/unit/categories.test.js` | test | JavaScript | 70 | test | — |
 | `src/tests/unit/exerciseValidation.test.js` | test | JavaScript | 60 | test | — |
+| `src/tests/unit/goalMetrics.test.js` | test | JavaScript | 150 | test | — |
+| `src/tests/unit/validation.test.js` | test | JavaScript | 80 | test | — |
 | `vite.config.js` | config | JavaScript | 15 | config | — |
 
 ## 10. Notes humaines

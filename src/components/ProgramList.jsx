@@ -1,102 +1,76 @@
-import {
-  Archive,
-  ArchiveRestore,
-  Edit,
-  BookOpen,
-  Calendar,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 /**
- * Affiche la liste des programmes avec statut d'archivage
+ * Liste des programmes avec onglets Actifs / Archivés et navigation par flèches.
+ *
+ * @param {Object} props
+ * @param {Array} props.programs - Liste des programmes à afficher
+ * @param {string} props.viewMode - 'active' | 'archived'
+ * @param {number} props.currentIndex - Index du programme sélectionné
+ * @param {number} props.programsLength - Nombre total de programmes
+ * @param {Function} props.onViewModeChange - Appelé lors du changement d'onglet
+ * @param {Function} props.onGoPrevious - Appelé pour aller au programme précédent
+ * @param {Function} props.onGoNext - Appelé pour aller au programme suivant
  */
-export default function ProgramList({ programs, onEdit, onArchive, onUnarchive, onSelect, activeProgramId }) {
-  if (!programs || programs.length === 0) {
-    return (
-      <div className="card bg-base-100 text-center py-16 shadow-sm border border-base-content/10">
-        <div className="card-body">
-          <BookOpen className="mx-auto mb-4 text-primary/30" size={80} />
-          <h3 className="text-xl font-semibold mb-2">Aucun programme trouvé</h3>
-          <p className="text-neutral-content/70 mb-6">Commencez par créer votre premier programme.</p>
-        </div>
-      </div>
-    )
-  }
-
+export default function ProgramList({
+  viewMode,
+  currentIndex,
+  programsLength,
+  onViewModeChange,
+  onGoPrevious,
+  onGoNext,
+}) {
   return (
-    <div className="space-y-3">
-      {programs.map((program) => (
-        <div
-          key={program.id}
-          className={`card bg-base-100 shadow-sm border transition-all cursor-pointer ${
-            program.id === activeProgramId
-              ? 'border-primary shadow-md'
-              : 'border-base-content/10 hover:shadow-md hover:border-primary/30'
-          }`}
-          onClick={() => {
-            if (onSelect) {
-              onSelect(program)
-            }
-          }}
+    <>
+      {/* Onglets Actifs / Archivés */}
+      <div className="tabs tabs-boxed mb-6 justify-center">
+        <button
+          type="button"
+          className={`tab ${viewMode === 'active' ? 'tab-active' : ''}`}
+          onClick={() => onViewModeChange('active')}
+          aria-pressed={viewMode === 'active'}
         >
-          <div className="card-body p-4">
-            <div className="flex justify-between items-start gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-bold text-lg truncate">{program.name}</h3>
-                  {program.archive && (
-                    <span className="badge badge-warning badge-sm">
-                      <Archive className="w-3 h-3 mr-1" />
-                      Archivé
-                    </span>
-                  )}
-                </div>
-                {program.description && (
-                  <p className="text-sm text-base-content/70 line-clamp-2 mb-2">
-                    {program.description}
-                  </p>
-                )}
-                <div className="flex items-center gap-4 text-xs text-base-content/60">
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3 h-3" />
-                    {new Date(program.created_at).toLocaleDateString('fr-FR')}
-                  </span>
-                </div>
-              </div>
+          Programmes actifs
+        </button>
+        <button
+          type="button"
+          className={`tab ${viewMode === 'archived' ? 'tab-active' : ''}`}
+          onClick={() => onViewModeChange('archived')}
+          aria-pressed={viewMode === 'archived'}
+        >
+          Programmes archivés
+        </button>
+      </div>
 
-              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                {program.archive ? (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    onClick={() => onUnarchive(program)}
-                    title="Désarchiver"
-                  >
-                    <ArchiveRestore className="w-4 h-4 text-success" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    onClick={() => onArchive(program)}
-                    title="Archiver"
-                  >
-                    <Archive className="w-4 h-4 text-warning" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm gap-1"
-                  onClick={() => onEdit(program)}
-                  title="Modifier"
-                >
-                  <Edit className="w-4 h-4" />
-                  Modifier
-                </button>
-              </div>
-            </div>
+      {programsLength > 0 && (
+        <div className="flex items-center justify-between gap-4">
+          <button
+            type="button"
+            className="btn btn-ghost btn-circle"
+            onClick={onGoPrevious}
+            disabled={currentIndex === 0}
+            aria-label="Programme précédent"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+
+          <div className="flex-1 text-center">
+            <span className="text-sm text-base-content/50">
+              {currentIndex + 1} / {programsLength}
+            </span>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-circle"
+            onClick={onGoNext}
+            disabled={currentIndex === programsLength - 1}
+            aria-label="Programme suivant"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
         </div>
-      ))}
-    </div>
+      )}
+    </>
   )
 }

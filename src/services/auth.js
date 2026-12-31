@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient.js'
+import { set, get, invalidate } from '../lib/cacheStore.js'
 
 /**
  * Connexion avec email et mot de passe
@@ -42,28 +43,24 @@ export function onAuthStateChange(callback) {
   })
 }
 
-// Cache de l'identifiant utilisateur pour éviter des appels répétés à getSession()
-let cachedUserId = null
-let cachedAt = 0
-const CACHE_TTL = 30000 // 30s
+// Cache de l'identifiant utilisateur (TTL 30s) via le store centralisé
+const AUTH_CACHE_KEY = 'auth:userId'
+const AUTH_CACHE_TTL = 30000 // 30s
 
 export async function getCachedUserId() {
-  const now = Date.now()
-  if (cachedUserId && now - cachedAt < CACHE_TTL) {
-    return cachedUserId
-  }
+  const cached = get(AUTH_CACHE_KEY)
+  if (cached) return cached
+
   const { data: { session }, error } = await supabase.auth.getSession()
   if (error || !session || !session.user) {
-    cachedUserId = null
-    cachedAt = 0
+    set(AUTH_CACHE_KEY, null, AUTH_CACHE_TTL)
     return null
   }
-  cachedUserId = String(session.user.id)
-  cachedAt = now
-  return cachedUserId
+  const userId = String(session.user.id)
+  set(AUTH_CACHE_KEY, userId, AUTH_CACHE_TTL)
+  return userId
 }
 
 export function clearCachedUserId() {
-  cachedUserId = null
-  cachedAt = 0
+  invalidate(AUTH_CACHE_KEY)
 }

@@ -1,14 +1,18 @@
 import { supabase } from './supabaseClient.js'
 import { getCachedUserId } from './auth.js'
 import { aggregateEntries } from '../lib/metrics.js'
+import { set, get, invalidate } from '../lib/cacheStore.js'
 
 // Colonnes réellement utilisées par l'interface (évite SELECT *)
 const PROGRAM_COLUMNS = 'id, created_at, name, description, archive'
 const PROGRAM_ENTRY_COLUMNS = 'id, programme_id, exercice_id, series, poids, repetitions, position, category'
 const PROGRAMS_PAGE_SIZE = 10
 
-// Cache ciblé par programme : évite de recharger toutes les entrées à chaque écran.
-const _programEntriesByProgram = new Map()
+// Clés de cache centralisé (cacheStore) — TTL 30s
+const CACHE_TTL = 30000
+const CACHE_PROGRAMS_ALL = (includeArchived) => `programs:all:${includeArchived}`
+const CACHE_PROGRAM_ENTRIES = (programmeId) => `program:entries:${programmeId}`
+const CACHE_PROGRAM_ALL_ENTRIES = 'programs:allEntries'
 
 /**
  * Récupère l'identifiant utilisateur (text) depuis la session Supabase authentifiée.
@@ -23,16 +27,9 @@ const _programEntriesByProgram = new Map()
  * Récupère la liste des programmes de l'utilisateur connecté.
  * Si `includeArchived` est true, inclut les programmes archivés.
  */
-// Cache mémoire court terme
-const _programsCache = { true: null, false: null }
-const _programsCacheAt = { true: 0, false: 0 }
-const CACHE_TTL = 30000
-
 export function invalidateProgramsCache() {
-  _programsCache.true = null
-  _programsCache.false = null
-  _programsCacheAt.true = 0
-  _programsCacheAt.false = 0
+  invalidate(CACHE_PROGRAMS_ALL(true))
+  invalidate(CACHE_PROGRAMS_ALL(false))
 }
 
 export async function fetchPrograms(includeArchived = false) {
@@ -41,10 +38,10 @@ export async function fetchPrograms(includeArchived = false) {
     return { data: null, error: { message: 'Utilisateur non authentifié.' } }
   }
 
-  const key = !!includeArchived
-  const now = Date.now()
-  if (_programsCache[key] && now - _programsCacheAt[key] < CACHE_TTL) {
-    return { data: _programsCache[key], error: null }
+  const cacheKey = CACHE_PROGRAMS_ALL(includeArchived)
+  const cached = get(cacheKey)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   let query = supabase
@@ -62,9 +59,9 @@ export async function fetchPrograms(includeArchived = false) {
     return { data: null, error }
   }
 
-  _programsCache[key] = data || []
-  _programsCacheAt[key] = now
-  return { data: _programsCache[key], error: null }
+  const result = data || []
+  set(cacheKey, result, CACHE_TTL)
+  return { data: result, error: null }
 }
 
 /**
@@ -168,23 +165,30 @@ export async function archiveProgram({ id, archive }) {
  * Récupère les entrées d'un programme.
  */
 export async function fetchProgramEntries(programmeId) {
-  const now = Date.now()
-  const cached = _programEntriesByProgram.get(programmeId)
-  if (cached && now - cached.at < CACHE_TTL) {
-    return { data: cached.data, error: null }
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const cacheKey = CACHE_PROGRAM_ENTRIES(programmeId)
+  const cached = get(cacheKey)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   const { data, error } = await supabase
     .from('programmes_join_exercices')
     .select(PROGRAM_ENTRY_COLUMNS)
     .eq('programme_id', programmeId)
+    .eq('user_id', userId)
     .order('position', { ascending: true })
 
   if (error) {
     return { data: null, error }
   }
-  _programEntriesByProgram.set(programmeId, { data: data || [], at: now })
-  return { data: data || [], error: null }
+  const result = data || []
+  set(cacheKey, result, CACHE_TTL)
+  return { data: result, error: null }
 }
 
 /**
@@ -295,32 +299,34 @@ export function computeSessionIndicators(entries) {
 // ============================================================
 // Toutes les entrées de programme (pour KPI globaux)
 // ============================================================
-// Cache mémoire court terme pour les entrées de programme
-let _programEntriesCache = null
-let _programEntriesCacheAt = 0
-
 export function invalidateProgramEntriesCache() {
-  _programEntriesCache = null
-  _programEntriesCacheAt = 0
-  _programEntriesByProgram.clear()
+  // Invalide toutes les clés de cache par programme (préfixe) et le cache global des entrées
+  // Note : cacheStore n'a pas encore d'invalidation par préfixe, on invalide donc les clés connues
+  invalidate(CACHE_PROGRAM_ALL_ENTRIES)
 }
 
 export async function fetchAllProgramEntries() {
-  const now = Date.now()
-  if (_programEntriesCache && now - _programEntriesCacheAt < CACHE_TTL) {
-    return { data: _programEntriesCache, error: null }
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const cached = get(CACHE_PROGRAM_ALL_ENTRIES)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   const { data, error } = await supabase
     .from('programmes_join_exercices')
     .select(PROGRAM_ENTRY_COLUMNS)
+    .eq('user_id', userId)
 
   if (error) {
     return { data: null, error }
   }
-  _programEntriesCache = data || []
-  _programEntriesCacheAt = now
-  return { data: _programEntriesCache, error: null }
+  const result = data || []
+  set(CACHE_PROGRAM_ALL_ENTRIES, result, CACHE_TTL)
+  return { data: result, error: null }
 }
 
 // ============================================================

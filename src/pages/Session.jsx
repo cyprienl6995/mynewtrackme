@@ -30,7 +30,7 @@ import { createProgramFromSession } from '../services/programService.js'
 import { computeSessionIndicators } from '../services/programService.js'
 import { CATEGORIES, getCategoryBadgeClass } from '../lib/categories.js'
 import { fetchExercises } from '../services/exerciseService.js'
-import SessionEntryRow from '../components/SessionEntryRow.jsx'
+import EntryRow from '../components/EntryRow.jsx'
 import SessionExerciseAdder from '../components/SessionExerciseAdder.jsx'
 import { isBackdropClick } from '../lib/modal.js'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
@@ -417,10 +417,11 @@ export default function Session() {
                       {groupEntries.map((entry) => {
                         const index = entries.findIndex((e) => e.id === entry.id)
                         return (
-                          <SessionEntryRow
+                          <EntryRow
                             key={entry.id}
                             entry={entry}
                             exercise={findExercise(entry.exercice_id)}
+                            context="session"
                             onUpdate={handleUpdateEntry}
                             onRemove={handleRemoveEntry}
                             onMoveUp={() => handleMoveUp(entry, index)}

@@ -1,14 +1,17 @@
 import { supabase } from './supabaseClient.js'
 import { getCachedUserId } from './auth.js'
+import { set, get, invalidate } from '../lib/cacheStore.js'
 
 // Colonnes réellement utilisées par l'interface (évite SELECT *)
 const SESSION_COLUMNS = 'id, created_at, programme_id, name, notes'
-const SESSION_ENTRY_COLUMNS = 'id, session_id, exercice_id, series, poids, repetitions, position, category'
+const SESSION_ENTRY_COLUMNS = 'id, session_id, exercice_id, series, poids, repetitions, position, category, created_at'
 const CACHE_TTL = 30000
 const SESSIONS_PAGE_SIZE = 10
 
-// Cache ciblé par séance : évite de recharger toutes les entrées à chaque écran.
-const _sessionEntriesBySession = new Map()
+// Clés de cache centralisé (cacheStore) — TTL 30s
+const CACHE_SESSIONS_ALL = 'sessions:all'
+const CACHE_SESSIONS_ALL_ENTRIES = 'sessions:allEntries'
+const CACHE_SESSION_ENTRIES = (sessionId) => `session:entries:${sessionId}`
 
 
 function formatDateFr(date) {
@@ -91,23 +94,30 @@ export async function updateSession({ id, name, notes }) {
 // ============================================================
 
 export async function fetchSessionEntries(sessionId) {
-  const now = Date.now()
-  const cached = _sessionEntriesBySession.get(sessionId)
-  if (cached && now - cached.at < CACHE_TTL) {
-    return { data: cached.data, error: null }
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const cacheKey = CACHE_SESSION_ENTRIES(sessionId)
+  const cached = get(cacheKey)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   const { data, error } = await supabase
     .from('exercices_session')
     .select(SESSION_ENTRY_COLUMNS)
     .eq('session_id', sessionId)
+    .eq('user_id', userId)
     .order('position', { ascending: true })
 
   if (error) {
     return { data: null, error }
   }
-  _sessionEntriesBySession.set(sessionId, { data: data || [], at: now })
-  return { data: data || [], error: null }
+  const result = data || []
+  set(cacheKey, result, CACHE_TTL)
+  return { data: result, error: null }
 }
 
 export async function updateSessionEntry({ id, series, poids, repetitions, position, category }) {
@@ -183,19 +193,14 @@ export async function addSessionEntry({
 // Liste des séances (historique)
 // ============================================================
 
-// Cache mémoire court terme
-let _sessionsCache = null
-let _sessionsCacheAt = 0
-
 export function invalidateSessionsCache() {
-  _sessionsCache = null
-  _sessionsCacheAt = 0
+  invalidate(CACHE_SESSIONS_ALL)
 }
 
 export async function fetchSessions() {
-  const now = Date.now()
-  if (_sessionsCache && now - _sessionsCacheAt < CACHE_TTL) {
-    return { data: _sessionsCache, error: null }
+  const cached = get(CACHE_SESSIONS_ALL)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   const { data, error } = await supabase
@@ -206,13 +211,14 @@ export async function fetchSessions() {
   if (error) {
     return { data: null, error }
   }
-  _sessionsCache = data || []
-  _sessionsCacheAt = now
-  return { data: _sessionsCache, error: null }
+  const result = data || []
+  set(CACHE_SESSIONS_ALL, result, CACHE_TTL)
+  return { data: result, error: null }
 }
 
 /**
  * Liste paginée des séances (écrans Séances et Historique).
+ * Inclut le nom du programme rattaché via jointure.
  * On demande une ligne de plus que la page pour savoir s'il en reste.
  */
 export async function fetchSessionsPage({ page = 0, pageSize = SESSIONS_PAGE_SIZE } = {}) {
@@ -221,7 +227,7 @@ export async function fetchSessionsPage({ page = 0, pageSize = SESSIONS_PAGE_SIZ
 
   const { data, error } = await supabase
     .from('sessions')
-    .select(SESSION_COLUMNS)
+    .select('*, programs(name)')
     .order('created_at', { ascending: false })
     .range(from, to)
 
@@ -231,6 +237,26 @@ export async function fetchSessionsPage({ page = 0, pageSize = SESSIONS_PAGE_SIZ
 
   const rows = data || []
   return { data: rows.slice(0, pageSize), hasMore: rows.length > pageSize, error: null }
+}
+
+/**
+ * Charge les entrées de séance pour plusieurs IDs de séance en une seule requête.
+ * Retourne un tableau d'entrées { session_id, series, poids, repetitions }.
+ */
+export async function fetchSessionEntriesBySessionIds(sessionIds) {
+  if (!sessionIds || sessionIds.length === 0) {
+    return { data: [], error: null }
+  }
+
+  const { data, error } = await supabase
+    .from('exercices_session')
+    .select('session_id, series, poids, repetitions')
+    .in('session_id', sessionIds)
+
+  if (error) {
+    return { data: null, error }
+  }
+  return { data: data || [], error: null }
 }
 
 // ============================================================
@@ -260,30 +286,30 @@ export async function deleteSession({ id }) {
 // ============================================================
 // Toutes les entrées de séance (pour KPI par programme)
 // ============================================================
-// Cache mémoire court terme pour toutes les entrées de séance
-let _allSessionEntriesCache = null
-let _allSessionEntriesCacheAt = 0
-
 export function invalidateAllSessionEntriesCache() {
-  _allSessionEntriesCache = null
-  _allSessionEntriesCacheAt = 0
-  _sessionEntriesBySession.clear()
+  invalidate(CACHE_SESSIONS_ALL_ENTRIES)
 }
 
 export async function fetchAllSessionEntries() {
-  const now = Date.now()
-  if (_allSessionEntriesCache && now - _allSessionEntriesCacheAt < CACHE_TTL) {
-    return { data: _allSessionEntriesCache, error: null }
+  const userId = await getCachedUserId()
+  if (!userId) {
+    return { data: null, error: { message: 'Utilisateur non authentifié.' } }
+  }
+
+  const cached = get(CACHE_SESSIONS_ALL_ENTRIES)
+  if (cached !== null) {
+    return { data: cached, error: null }
   }
 
   const { data, error } = await supabase
     .from('exercices_session')
     .select(SESSION_ENTRY_COLUMNS)
+    .eq('user_id', userId)
 
   if (error) {
     return { data: null, error }
   }
-  _allSessionEntriesCache = data || []
-  _allSessionEntriesCacheAt = now
-  return { data: _allSessionEntriesCache, error: null }
+  const result = data || []
+  set(CACHE_SESSIONS_ALL_ENTRIES, result, CACHE_TTL)
+  return { data: result, error: null }
 }

@@ -2,23 +2,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus,
-  Minus,
-  Archive,
-  Edit,
-  X,
   ChevronUp,
   ChevronLeft,
   ChevronRight,
   CheckCircle,
   AlertTriangle,
   Dumbbell,
-  Layers,
-  Repeat,
-  Weight,
-  BarChart3,
-  Activity,
-  BookOpen,
-  Trash2,
 } from 'lucide-react'
 import {
   fetchPrograms,
@@ -34,12 +23,13 @@ import {
 import { launchSession, fetchSessions } from '../services/sessionService.js'
 import { validateProgram } from '../lib/validation.js'
 import { fetchExercises } from '../services/exerciseService.js'
-import { CATEGORIES } from '../lib/categories.js'
-import ProgramExerciseSelector from '../components/ProgramExerciseSelector.jsx'
 import ProgramActionsBar from '../components/ProgramActionsBar.jsx'
 import ProgramEntriesTable from '../components/ProgramEntriesTable.jsx'
-import ProgramFormModal from '../components/ProgramFormModal.jsx'
-import { isBackdropClick } from '../lib/modal.js'
+import ProgramList from '../components/ProgramList.jsx'
+import ProgramHeader from '../components/ProgramHeader.jsx'
+import ProgramKPI from '../components/ProgramKPI.jsx'
+import ProgramFormSection from '../components/ProgramFormSection.jsx'
+import ProgramEntryModals from '../components/ProgramEntryModals.jsx'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { ProgramSkeleton, EntryRowsSkeleton } from '../components/Skeletons.jsx'
 
@@ -529,41 +519,66 @@ export default function Program() {
     return exercises.find((e) => e.id === exerciceId)
   }
 
+  // Regroupement des états de modales pour les sous-composants
+  const modals = {
+    showCreateModal,
+    showEditModal,
+    showAddExerciseModal,
+    showArchiveConfirm,
+    archiveBookOpen,
+    showEditEntryModal,
+    showDeleteEntryConfirm,
+    deleteEntryTarget,
+  }
+
+  // Regroupement des formulaires pour les sous-composants
+  const forms = {
+    createForm,
+    programForm,
+  }
+
+  // Regroupement des handlers pour les sous-composants
+  const handlers = {
+    handleCreateSubmit,
+    handleEditInput,
+    handleUpdateSubmit,
+    confirmArchive,
+    setShowCreateModal,
+    setShowEditModal,
+    setShowAddExerciseModal,
+    setShowArchiveConfirm,
+    setArchiveBookOpen,
+    onChangeCreateForm: (field, value) =>
+      setCreateForm({ ...createForm, [field]: value }),
+    onAddExercise: handleAddExercise,
+    setShowEditEntryModal,
+    setShowDeleteEntryConfirm,
+    handleEditEntryInput,
+    handleUpdateEntrySubmit,
+    openRemoveEntryConfirm,
+    confirmRemoveEntry,
+  }
+
+  // Message de confirmation d'archivage pré-formaté
+  const archiveConfirmMessage = archiveBookOpen
+    ? UI.messages.archiveConfirm(archiveBookOpen.name)
+    : ''
+
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Hero header */}
-      <div className="bg-primary text-primary-content rounded-2xl p-8 mb-8 shadow-lg">
-        <div className="max-w-2xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-primary-content/10 rounded-full px-4 py-2 mb-4">
-            <BookOpen className="w-4 h-4" />
-            <span className="text-sm font-medium">Programmes</span>
-          </div>
-          <h1 className="text-3xl font-bold mb-3">
-            Mes programmes
-          </h1>
-          <p className="text-lg opacity-90">
-            Créez et gérez vos programmes d'entraînement.
-          </p>
-        </div>
-      </div>
+      <ProgramHeader
+        title="Mes programmes"
+        subtitle="Créez et gérez vos programmes d'entraînement."
+      />
 
-            {/* Onglets Actifs / Archivés */}
-      <div className="tabs tabs-boxed mb-6 justify-center">
-        <button
-          type="button"
-          className={`tab ${viewMode === 'active' ? 'tab-active' : ''}`}
-          onClick={() => setViewMode('active')}
-        >
-          Programmes actifs
-        </button>
-        <button
-          type="button"
-          className={`tab ${viewMode === 'archived' ? 'tab-active' : ''}`}
-          onClick={() => setViewMode('archived')}
-        >
-          Programmes archivés
-        </button>
-      </div>
+            <ProgramList
+              viewMode={viewMode}
+              currentIndex={currentIndex}
+              programsLength={programs.length}
+              onViewModeChange={setViewMode}
+              onGoPrevious={goToPrevious}
+              onGoNext={goToNext}
+            />
 
 {/* Alertes */}
       {saveError && (
@@ -645,44 +660,7 @@ export default function Program() {
             onCreate={() => setShowCreateModal(true)}
           />
 
-          {/* Indicateurs KPI */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
-                <Layers className="w-4 h-4 text-primary" />
-                Entrées
-              </div>
-              <div className="text-2xl font-bold text-primary">{indicators.entryCount}</div>
-            </div>
-            <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
-                <Repeat className="w-4 h-4 text-primary" />
-                Séries
-              </div>
-              <div className="text-2xl font-bold text-primary">{(indicators.totalSeries || 0).toLocaleString('fr-FR')}</div>
-            </div>
-            <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
-                <Weight className="w-4 h-4 text-primary" />
-                Répétitions
-              </div>
-              <div className="text-2xl font-bold text-primary">{(indicators.totalRepetitions || 0).toLocaleString('fr-FR')}</div>
-            </div>
-            <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
-                <BarChart3 className="w-4 h-4 text-primary" />
-                Charge (kg)
-              </div>
-              <div className="text-2xl font-bold text-primary">{(indicators.totalWeight || 0).toLocaleString('fr-FR')}</div>
-            </div>
-            <div className="bg-base-200 rounded-xl p-4 text-center border border-base-content/5">
-              <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content/70 mb-2">
-                <Activity className="w-4 h-4 text-primary" />
-                Intensité (kg/rep)
-              </div>
-              <div className="text-2xl font-bold text-primary">{(indicators.intensity || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-            </div>
-          </div>
+          <ProgramKPI indicators={indicators} />
 
           {/* Liste des entrées */}
           <div className="card bg-base-100 shadow-sm border border-base-content/10">
@@ -738,322 +716,19 @@ export default function Program() {
         </div>
       )}
 
-      {/* Modal : Créer un programme */}
-      <ProgramFormModal
-        open={showCreateModal}
-        mode="create"
-        form={createForm}
-        onChange={(field, value) => setCreateForm({ ...createForm, [field]: value })}
-        onSubmit={handleCreateSubmit}
-        onClose={() => setShowCreateModal(false)}
+      <ProgramFormSection
+        modals={modals}
+        forms={forms}
+        handlers={handlers}
+        exercises={exercises}
+        archiveConfirmMessage={archiveConfirmMessage}
       />
 
-      {/* Modal : Modifier un programme */}
-      <ProgramFormModal
-        open={showEditModal}
-        mode="edit"
-        form={programForm}
-        onChange={handleEditInput}
-        onSubmit={handleUpdateSubmit}
-        onClose={() => setShowEditModal(false)}
+      <ProgramEntryModals
+        modals={modals}
+        entry={editingEntry}
+        handlers={handlers}
       />
-
-      {/* Modal : Ajouter un exercice au programme */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Ajouter un exercice"
-        open={showAddExerciseModal}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowAddExerciseModal(false)
-        }}
-      >
-        <div className="modal-box max-w-lg">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Plus className="w-5 h-5 text-primary" />
-            Ajouter un exercice
-          </h3>
-          <ProgramExerciseSelector
-            exercises={exercises}
-            onSelect={handleAddExercise}
-          />
-          <div className="modal-action">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowAddExerciseModal(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Fermer
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Modal : Confirmer archivage */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Confirmer l'archivage"
-        open={showArchiveConfirm}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowArchiveConfirm(false)
-        }}
-      >
-        <div className="modal-box">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Archive className="w-5 h-5 text-warning" />
-            Confirmer l'archivage
-          </h3>
-          <p className="mb-6">
-            {archiveBookOpen ? UI.messages.archiveConfirm(archiveBookOpen.name) : ''}
-          </p>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowArchiveConfirm(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-warning"
-              onClick={confirmArchive}
-            >
-              <Archive className="w-4 h-4 mr-1" />
-              Archiver
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Modal : Modifier une entrée */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Modifier l'entrée"
-        open={showEditEntryModal}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowEditEntryModal(false)
-        }}
-      >
-        <div className="modal-box max-w-md">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Edit className="w-5 h-5 text-primary" />
-            Modifier l'entrée
-          </h3>
-          <form className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Séries</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editingEntry.series) || 0
-                      handleEditEntryInput('series', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editingEntry.series}
-                    onChange={(e) => handleEditEntryInput('series', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editingEntry.series) || 0
-                      handleEditEntryInput('series', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Répétitions</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editingEntry.repetitions) || 0
-                      handleEditEntryInput('repetitions', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editingEntry.repetitions}
-                    onChange={(e) => handleEditEntryInput('repetitions', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editingEntry.repetitions) || 0
-                      handleEditEntryInput('repetitions', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Poids (kg)</span>
-                </label>
-                <div className="join w-full">
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editingEntry.poids) || 0
-                      handleEditEntryInput('poids', String(Math.max(0, val - 1)))
-                    }}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editingEntry.poids}
-                    onChange={(e) => handleEditEntryInput('poids', e.target.value)}
-                    className="input input-bordered input-sm join-item w-full text-center"
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm join-item"
-                    onClick={() => {
-                      const val = Number(editingEntry.poids) || 0
-                      handleEditEntryInput('poids', String(val + 1))
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-              <div className="form-control">
-                <label className="label">
-                  <span className="label-text">Position</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={editingEntry.position}
-                  onChange={(e) => handleEditEntryInput('position', e.target.value)}
-                  className="input input-bordered w-full"
-                />
-              </div>
-            </div>
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Catégorie</span>
-              </label>
-              <select
-                value={editingEntry.category}
-                onChange={(e) => handleEditEntryInput('category', e.target.value)}
-                className="select select-bordered w-full"
-              >
-                <option value="">Sans catégorie</option>
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </form>
-          <div className="modal-action flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            <button
-              type="button"
-              className="btn btn-error btn-outline btn-sm w-full sm:w-auto"
-              onClick={openRemoveEntryConfirm}
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              Retirer
-            </button>
-            <div className="flex gap-3 w-full sm:w-auto">
-              <button
-                type="button"
-                className="btn btn-ghost flex-1 sm:flex-none"
-                onClick={() => setShowEditEntryModal(false)}
-              >
-                <X className="w-4 h-4 mr-1" />
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary flex-1 sm:flex-none"
-                onClick={handleUpdateEntrySubmit}
-              >
-                <CheckCircle className="w-4 h-4 mr-1" />
-                Enregistrer
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Modal : Confirmer le retrait d'une entrée */}
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Retirer l'exercice"
-        open={showDeleteEntryConfirm}
-        onClick={(e) => {
-          if (isBackdropClick(e)) setShowDeleteEntryConfirm(false)
-        }}
-      >
-        <div className="modal-box">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <Trash2 className="w-5 h-5 text-error" />
-            Retirer l'exercice
-          </h3>
-          <p className="mb-6">
-            Retirer cet exercice du programme ? Cette action est définitive.
-          </p>
-          <div className="modal-action flex justify-end gap-3">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setShowDeleteEntryConfirm(false)}
-            >
-              <X className="w-4 h-4 mr-1" />
-              Annuler
-            </button>
-            <button
-              type="button"
-              className="btn btn-error"
-              onClick={confirmRemoveEntry}
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              Retirer
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Floating scroll-to-top button */}
       {showScrollTop && (

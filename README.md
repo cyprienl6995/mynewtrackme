@@ -3,7 +3,7 @@
 Application monopage de suivi de musculation / fitness pour un utilisateur unique.
 Mono-utilisateur, authentifiée via Supabase (Auth + PostgreSQL + RLS), construite avec React 19 + Vite, Tailwind CSS 4 + DaisyUI 5 et déployée sur Firebase Hosting.
 
-> **Statut actuel** : lint propre (0 erreur), 24 tests unitaires passés, build de production fonctionnel.
+> **Statut actuel** : lint propre (0 erreur), 72 tests unitaires passés (6 fichiers), build de production fonctionnel.
 
 ---
 
@@ -68,13 +68,24 @@ Le code source se trouve sous `src/`. Chaque sous-dossier dispose de son propre 
 
 | Dossier | README | Rôle |
 |---|---|---|
-| `src/components/` | [components/README.md](src/components/README.md) | Composants réutilisables (modales, tableaux, barres d'actions, graphiques, skeletons, Layout). |
+| `src/components/` | [components/README.md](src/components/README.md) | Composants réutilisables (EntryRow, ProgramList, ProgramHeader, ProgramKPI, modales, tableaux, barres d'actions, graphiques, skeletons, Layout). |
 | `src/contexts/` | [contexts/README.md](src/contexts/README.md) | Contexte d'authentification (`AuthProvider`, `useAuth`). |
-| `src/lib/` | [lib/README.md](src/lib/README.md) | Utilitaires métier (validation, métriques, catégories, thème, erreurs, userId). |
+| `src/lib/` | [lib/README.md](src/lib/README.md) | Utilitaires métier (validation, métriques, catégories, thème, erreurs, userId, cache centralisé, indicateurs 2027). |
 | `src/pages/` | [pages/README.md](src/pages/README.md) | Pages de l'application et routes (Login, Home, Exercises, Program, Session, Sessions, History, FirebaseTest). |
-| `src/services/` | [services/README.md](src/services/README.md) | Accès aux données Supabase (auth, exercices, programmes, séances, client Supabase, Firebase optionnel). |
+| `src/services/` | [services/README.md](src/services/README.md) | Accès aux données Supabase (auth, exercices, programmes, séances, client Supabase, Firebase optionnel, cache centralisé). |
 | `src/styles/` | [styles/README.md](src/styles/README.md) | Feuilles de style globales et ajustements responsive (`responsive.css`). |
-| `src/tests/` | [tests/README.md](src/tests/README.md) | Tests unitaires Vitest (validation exercice) et trous de couverture identifiés. |
+| `src/tests/` | [tests/README.md](src/tests/README.md) | Tests unitaires Vitest (validation, catégories, indicateurs 2027, goalMetrics). |
+
+### Fonctionnalités supplémentaires implémentées
+
+| Fonctionnalité | Description | Fichiers |
+|---|---|---|
+| **Section "2027 goal"** | Cartes de lancement rapide pour les programmes 315, 316, 317 + indicateurs "Tractions 2027" (series × répétitions, bornes 2027) et "Séances enregistrées" | `src/pages/Home.jsx`, `src/lib/goalMetrics.js` |
+| **Objectifs textuels 2027** | 3 phrases d'objectifs (tractions, squat, flexibilité) affichées sous la section 2027 goal | `src/pages/Home.jsx` |
+| **Séances : pagination 10 + 25** | 10 séances au premier chargement, puis 25 par chargement suivant via bouton "Charger 25 de plus" | `src/pages/Sessions.jsx`, `src/services/sessionService.js` |
+| **Séances : tonnage et programme** | Chaque occurrence affiche le nom du programme rattaché et le tonnage total (kg) de la séance | `src/pages/Sessions.jsx`, `src/services/sessionService.js` |
+| **Cache centralisé** | `cacheStore.js` unifie les caches mémoire (TTL, invalidation ciblée) de tous les services | `src/lib/cacheStore.js` |
+| **Défense en profondeur `user_id`** | Filtres `user_id` explicites sur 4 fonctions de service (programEntries, sessionEntries, allProgramEntries, allSessionEntries) | `src/services/programService.js`, `src/services/sessionService.js` |
 
 ### Autres dossiers à la racine de `trackme/`
 
@@ -126,7 +137,7 @@ Située dans `docs/retro/` à l'intérieur de `trackme/` :
 | 09 — Matrice spec ↔ code | Traçabilité exigements vs implémentation | `docs/retro/09-spec-match.md` |
 | 10 — Questions ouvertes | Points à trancher par l'équipe (résolues et en cours) | `docs/retro/10-open-questions.md` |
 
-> ⚠️ `docs/retro/` a été généré le 2026-10-23 sur le commit `9a004e0`. L'architecture globale reste valide, mais les derniers changements (modal résponsive, dossier `DOCUMENTATION_FONCTIONNELLE/`) ne sont pas encore reflétés. Pour mettre à jour : lancer `/retro-doc` depuis OpenCode.
+> ⚠️ `docs/retro/` a été généré initialement le 2026-10-23 sur le commit `9a004e0`. Les chapitres 06, 07 et 08 ont été mis à jour manuellement pour refléter les optimisations d'architecture (EntryRow, ProgramList, ProgramHeader, ProgramKPI, cacheStore, 72 tests, filtres `user_id`). Les autres chapitres conservent leur contenu d'origine.
 
 ### 3.3 Spécifications d'origine
 
@@ -182,9 +193,22 @@ Le résultat est généré dans `dist/` (prêt pour Firebase Hosting).
 
 ```bash
 npm run lint   # ESLint (0 erreur attendue)
-npm run test   # Vitest (24 tests unitaires, 4 fichiers)
+npm run test   # Vitest (72 tests unitaires, 6 fichiers)
 npm run build  # Build de production
 ```
+
+#### Optimisations récentes (architecture & maintenabilité)
+
+| Domaine | Action | Fichiers concernés |
+|---|---|---|
+| Déduplication | `EntryRow.jsx` remplace `ProgramEntryRow.jsx` + `SessionEntryRow.jsx` | `src/components/EntryRow.jsx` |
+| Extraction | `ProgramList.jsx` extrait des onglets de `Program.jsx` | `src/components/ProgramList.jsx` |
+| Extraction | `ProgramHeader.jsx` (hero header) extrait de `Program.jsx` | `src/components/ProgramHeader.jsx` |
+| Extraction | `ProgramKPI.jsx` (grille 5 indicateurs) extrait de `Program.jsx` | `src/components/ProgramKPI.jsx` |
+| Cache centralisé | `cacheStore.js` unifie les caches mémoire (TTL, invalidation ciblée) | `src/lib/cacheStore.js` |
+| Filtres `user_id` | Défense en profondeur ajoutée sur 4 fonctions de service | `programService.js`, `sessionService.js` |
+| Accessibilité | `aria-label` sur boutons icon-only (Layout, EntryRow, ProgramList) | `Layout.jsx`, `EntryRow.jsx`, `ProgramList.jsx` |
+| Tests | 4 nouveaux fichiers de tests unitaires (categories, validation, goalMetrics) | `src/tests/unit/` |
 
 ---
 
@@ -198,7 +222,7 @@ npm run build  # Build de production
 | Icônes | Lucide React | Icônes d'interface |
 | Backend / Auth | Supabase (Auth, PostgreSQL, RLS) | Stockage des données, authentification, sécurité ligne par ligne |
 | PWA | Service Worker + manifest | Installable, cache statique, thème couleurs (pas de hors-ligne pour les données) |
-| Tests | Vitest | Tests unitaires (validation exercice) |
+| Tests | Vitest | Tests unitaires (validation, catégories, indicateurs 2027) |
 | Qualité | ESLint | Linting du code React |
 | Déploiement | Firebase Hosting | SPA statique, réécriture d'URL, en-têtes sécurité |
 
@@ -225,4 +249,4 @@ Les en-têtes de sécurité (CSP, etc.) sont définis dans `firebase.json`.
 - **Modal résponsive** : le modal d'édition d'une entrée de programme est déjà responsive (champs empilés sur mobile, actions en pleine largeur) — voir le commit `fix(program): responsive edit-entry modal`.
 - **Secrets** : ne commitez jamais le fichier `.env` ni aucune clé Supabase/Firebase.
 - **Routes désactivées** : `/history` et `/firebase-test` existent mais sont volontairement commentées dans `App.jsx` (décisions produit documentées dans `docs/retro/10-open-questions.md`).
-- **Tests manquants** : seuls les tests de validation d'exercice sont présents. Les tests RLS, suppression, indicateurs, trigger et mobile sont identifiés comme manquants dans `src/tests/README.md` et `docs/retro/07-quality-tests.md`.
+- **Tests** : 72 tests unitaires couvrent la validation d'exercice, les catégories, `validateName`/`validateNonNegative` et les indicateurs "2027 goal" (`goalMetrics`). Les tests RLS, suppression, trigger et mobile restent à écrire (nécessitent un environnement Supabase de test dédié).

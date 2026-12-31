@@ -212,22 +212,18 @@ export default function MonthlyIntensityChart({ data, averages }) {
         ))}
 
         {/* Labels X */}
-        {points.map((p, i) => {
-          const show = points.length <= 8 || i % 2 === 0 || i === points.length - 1
-          if (!show) return null
-          return (
-            <text
-              key={`lbl-${p.key}`}
-              x={p.x}
-              y={height - margin.bottom + 14}
-              textAnchor="middle"
-              className="fill-base-content/60"
-              style={{ fontSize: 10 }}
-            >
-              {p.label}
-            </text>
-          )
-        })}
+        {points.map((p) => (
+          <text
+            key={`lbl-${p.key}`}
+            x={p.x}
+            y={height - margin.bottom + 14}
+            textAnchor="middle"
+            className="fill-base-content/60"
+            style={{ fontSize: 9 }}
+          >
+            {p.label}
+          </text>
+        ))}
       </svg>
 
       {/* Tooltip texte */}

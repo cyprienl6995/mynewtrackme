@@ -5,6 +5,7 @@ import { fetchPrograms } from '../services/programService.js'
 import { fetchSessions, launchSession, fetchAllSessionEntries } from '../services/sessionService.js'
 import { fetchExercises } from '../services/exerciseService.js'
 import { aggregateEntries, entryTonnage, entryReps } from '../lib/metrics.js'
+import { computeTractionReps2027, countGoalSessions } from '../lib/goalMetrics.js'
 import MonthlyIntensityChart from '../components/MonthlyIntensityChart.jsx'
 import { HomeSkeleton } from '../components/Skeletons.jsx'
 
@@ -22,6 +23,11 @@ export default function Home() {
   const [error, setError] = useState(null)
   const [flipping, setFlipping] = useState(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
+  const [goalPrograms, setGoalPrograms] = useState([])
+  const [missingGoalPrograms, setMissingGoalPrograms] = useState([])
+  const [goalTractionReps, setGoalTractionReps] = useState(null)
+  const [goalSessionsCount, setGoalSessionsCount] = useState(0)
+  const [goalMetricsError, setGoalMetricsError] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -145,6 +151,33 @@ export default function Home() {
     const tileProgs = tileIds.map((id) => progs.find((p) => p.id === id)).filter(Boolean)
 
     setTiles(tileProgs)
+
+    // Objectifs 2027 : programmes 315, 316 et 317, recherchés parmi les programmes déjà chargés.
+    const goalIds = [315, 316, 317]
+    const foundGoal = []
+    const missingGoal = []
+    goalIds.forEach((goalId) => {
+      const prog = progs.find((p) => Number(p.id) === goalId)
+      if (prog) foundGoal.push(prog)
+      else missingGoal.push(goalId)
+    })
+    setGoalPrograms(foundGoal)
+    setMissingGoalPrograms(missingGoal)
+
+    // Indicateurs 2027 goal : programmes 315, 316 et 317 uniquement.
+    let tractionResult = null
+    let sessionsCount = 0
+    let metricsError = null
+    try {
+      tractionResult = computeTractionReps2027(sessionEntries, sessions, exercises)
+      sessionsCount = countGoalSessions(sessions)
+    } catch (err) {
+      metricsError = err.message || 'Erreur lors du calcul des indicateurs 2027.'
+    }
+    setGoalTractionReps(tractionResult)
+    setGoalSessionsCount(sessionsCount)
+    setGoalMetricsError(metricsError)
+
     setKpis({
       programs: progs.length,
       sessions: sessions.length,
@@ -228,6 +261,96 @@ export default function Home() {
         )}
       </section>
 
+      {/* 2027 goal */}
+      <section>
+        <h2 className="text-xl font-bold mb-4">2027</h2>
+
+        {/* Objectifs textuels 2027 */}
+        <div className="card bg-base-100 shadow-sm border border-base-content/10 p-4 mb-6">
+          <h3 className="text-lg font-bold mb-3">Objectifs 2027</h3>
+          <ul className="list-disc list-inside space-y-2 text-base-content/90">
+            <li>Tractions : passer de 7 à 15 tractions au poids du corps en 2027, en progressant par paliers lestés.</li>
+            <li>Squat et jambes : gagner en force et en solidité musculaire, avec un squat lourd en début de séance.</li>
+            <li>Flexibilité : devenir plus souple grâce à la piscine et aux séances d'étirement du dimanche.</li>
+          </ul>
+        </div>
+
+        {missingGoalPrograms.length > 0 && (
+          <div className="alert alert-error mb-6">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <span>
+              Programmes 2027 introuvables : {missingGoalPrograms.join(', ')}.
+            </span>
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          {goalPrograms.map((prog) => (
+            <button
+              key={prog.id}
+              type="button"
+              onClick={() => handleTileClick(prog)}
+              disabled={!!flipping}
+              className={`relative h-44 rounded-2xl text-white font-bold shadow-lg transition-all duration-500 bg-linear-to-br from-accent to-info hover:scale-[1.02]`}
+            >
+              <div className="flex flex-col items-center justify-center h-full gap-2 p-4">
+                <Dumbbell className="w-12 h-12" />
+                <span className="text-xl">{prog.name}</span>
+                <span className="text-xs opacity-80">{programStats[prog.id]?.sessions || 0} séances</span>
+              </div>
+            </button>
+          ))}
+          {goalPrograms.length === 0 && (
+            <div className="card bg-base-100 text-center py-12 shadow-sm border border-base-content/10">
+              <div className="card-body">
+                <BookOpen className="mx-auto mb-4 text-primary/30" size={64} />
+                <h3 className="text-xl font-semibold mb-2">Aucun programme 2027 trouvé</h3>
+                <p className="text-neutral-content/70 mb-4">Aucun des programmes visés n'est disponible.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {goalMetricsError && (
+        <div className="alert alert-error">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <span>{goalMetricsError}</span>
+        </div>
+      )}
+
+      {/* Indicateurs 2027 goal */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        {/* Tractions 2027 */}
+        <div className="card bg-base-100 shadow-sm border border-base-content/10 p-4">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-lg font-bold">Tractions 2027</h3>
+          </div>
+          <div className="text-3xl font-bold text-primary">{fmt(goalTractionReps?.total ?? 0)}</div>
+          <div className="text-sm text-base-content/60 mt-2 space-y-1">
+            {Object.entries(goalTractionReps?.details ?? {}).map(([name, value]) => (
+              <div key={name} className="flex justify-between text-xs">
+                <span>{name}</span>
+                <span>{fmt(value)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="text-xs text-base-content/40 mt-3">
+            series × répétitions · 2027 · programmes 315, 316, 317
+          </div>
+        </div>
+
+        {/* Séances enregistrées */}
+        <div className="card bg-base-100 shadow-sm border border-base-content/10 p-4">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-lg font-bold">Séances enregistrées</h3>
+          </div>
+          <div className="text-3xl font-bold text-primary">{fmt(goalSessionsCount)}</div>
+          <div className="text-xs text-base-content/40 mt-2">
+            Programmes 315, 316, 317 — toutes années
+          </div>
+        </div>
+      </section>
+
       {/* Indicateurs */}
       <section>
         <h2 className="text-xl font-bold mb-4">Indicateurs</h2>
@@ -302,7 +425,7 @@ export default function Home() {
           <ChevronUp className="w-5 h-5" />
         </button>
       )}
-      <div>Version 26.12.03</div>
+      <div>Version 26.12.31</div>
     </div>
   )
 }
