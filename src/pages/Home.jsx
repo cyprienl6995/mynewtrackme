@@ -207,7 +207,7 @@ export default function Home() {
               type="button"
               onClick={() => handleTileClick(prog)}
               disabled={!!flipping}
-              className={`relative h-44 rounded-2xl text-white font-bold shadow-lg transition-all duration-500 bg-gradient-to-br ${idx === 0 ? 'from-primary to-secondary' : 'from-accent to-info'} ${flipping === prog.id ? 'scale-95 opacity-70' : 'hover:scale-[1.02]'}`}
+              className={`relative h-44 rounded-2xl text-white font-bold shadow-lg transition-all duration-500 bg-linear-to-br ${idx === 0 ? 'from-primary to-secondary' : 'from-accent to-info'} ${flipping === prog.id ? 'scale-95 opacity-70' : 'hover:scale-[1.02]'}`}
             >
               <div className="flex flex-col items-center justify-center h-full gap-2 p-4">
                 <Dumbbell className="w-12 h-12" />

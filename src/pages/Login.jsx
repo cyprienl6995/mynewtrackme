@@ -19,7 +19,56 @@ const FORM_CONFIG = {
     accountNotFound: 'Aucun compte trouvé avec cet email.',
     tooManyRequests: 'Trop de tentatives. Veuillez réessayer plus tard.',
     network: 'Impossible de se connecter au serveur. Vérifiez votre connexion internet.',
+    accountLocked: 'Compte temporairement verrouillé après trop de tentatives échouées. Réessayez dans {{minutes}} minute(s).',
   },
+}
+
+// --- Protection brute-force (stockage local, côté client) ---
+const LOCKOUT_KEY = 'trackme_login_lockout'
+const MAX_ATTEMPTS = 5
+const LOCKOUT_MS = 15 * 60 * 1000 // 15 minutes
+
+function getLockout() {
+  try {
+    const raw = localStorage.getItem(LOCKOUT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || !parsed.lockedUntil) return null
+    const now = Date.now()
+    if (now >= parsed.lockedUntil) {
+      localStorage.removeItem(LOCKOUT_KEY)
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function recordFailure() {
+  try {
+    const now = Date.now()
+    const existing = getLockout() || { count: 0, lockedUntil: 0 }
+    const count = existing.count + 1
+    const lockedUntil = count >= MAX_ATTEMPTS ? now + LOCKOUT_MS : existing.lockedUntil
+    localStorage.setItem(LOCKOUT_KEY, JSON.stringify({ count, lockedUntil }))
+    return { count, lockedUntil }
+  } catch {
+    return { count: 0, lockedUntil: 0 }
+  }
+}
+
+function clearLockout() {
+  try {
+    localStorage.removeItem(LOCKOUT_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+function remainingMinutes(lockedUntil) {
+  const ms = Math.max(0, lockedUntil - Date.now())
+  return Math.ceil(ms / 60000)
 }
 
 function mapAuthErrorToMessage(error) {
@@ -43,6 +92,7 @@ function LoginForm({ onLoginSuccess }) {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [lockout, setLockout] = useState(() => getLockout())
 
   const handleChangeEmail = useCallback((e) => {
     setEmail(e.target.value)
@@ -59,10 +109,27 @@ function LoginForm({ onLoginSuccess }) {
     setLoading(true)
     setError(null)
 
+    if (lockout) {
+      setError(
+        FORM_CONFIG.errors.accountLocked.replace(
+          '{{minutes}}',
+          String(remainingMinutes(lockout.lockedUntil)),
+        ),
+      )
+      setLoading(false)
+      return
+    }
+
     try {
       const { data, error: authError } = await signIn({ email, password })
 
       if (authError) {
+        const lower = (authError.message || '').toLowerCase()
+        const isInvalid = lower.includes('invalid login') || lower.includes('email not confirmed')
+        if (isInvalid) {
+          const next = recordFailure()
+          setLockout(next)
+        }
         const userMessage = mapAuthErrorToMessage(authError)
         setError(userMessage)
         setLoading(false)
@@ -79,7 +146,7 @@ function LoginForm({ onLoginSuccess }) {
       setError(FORM_CONFIG.errors.network)
       setLoading(false)
     }
-  }, [email, password, onLoginSuccess])
+  }, [email, password, onLoginSuccess, lockout])
 
   return (
     <section className="card w-full max-w-md shadow-xl bg-base-100 border border-base-content/10">
@@ -95,6 +162,17 @@ function LoginForm({ onLoginSuccess }) {
         {error && (
           <div className="alert alert-error mb-6" role="alert">
             <span>{error}</span>
+          </div>
+        )}
+
+        {lockout && (
+          <div className="alert alert-error mb-6" role="alert">
+            <span>
+              {FORM_CONFIG.errors.accountLocked.replace(
+                '{{minutes}}',
+                String(remainingMinutes(lockout.lockedUntil)),
+              )}
+            </span>
           </div>
         )}
 
@@ -142,9 +220,10 @@ function LoginForm({ onLoginSuccess }) {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !!lockout}
             className="btn btn-primary w-full btn-lg"
             aria-busy={loading}
+            aria-disabled={!!lockout}
           >
             {loading ? (
               <>
@@ -170,7 +249,7 @@ function LoginForm({ onLoginSuccess }) {
 export function LoginPage() {
   const navigate = useNavigate()
   const { login } = useAuth()
-  const onLoginSuccess = useCallback(() => { login(); navigate('/') }, [login, navigate])
+  const onLoginSuccess = useCallback(() => { clearLockout(); login(); navigate('/') }, [login, navigate])
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
 
