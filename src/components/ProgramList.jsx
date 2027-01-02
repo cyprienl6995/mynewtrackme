@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+// import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 /**
  * Liste des programmes avec onglets Actifs / Archivés et navigation par flèches.
@@ -14,11 +14,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
  */
 export default function ProgramList({
   viewMode,
-  currentIndex,
-  programsLength,
+  // currentIndex,
+  // programsLength,
   onViewModeChange,
-  onGoPrevious,
-  onGoNext,
+  // onGoPrevious,
+  // onGoNext,
 }) {
   return (
     <>
@@ -42,7 +42,7 @@ export default function ProgramList({
         </button>
       </div>
 
-      {programsLength > 0 && (
+      {/* {programsLength > 0 && (
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"
@@ -70,7 +70,7 @@ export default function ProgramList({
             <ChevronRight className="w-6 h-6" />
           </button>
         </div>
-      )}
+      )} */}
     </>
   )
 }

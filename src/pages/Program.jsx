@@ -8,6 +8,7 @@ import {
   CheckCircle,
   AlertTriangle,
   Dumbbell,
+  BookOpen
 } from 'lucide-react'
 import {
   fetchPrograms,
